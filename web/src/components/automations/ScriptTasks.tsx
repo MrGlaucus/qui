@@ -113,7 +113,7 @@ export function ScriptTasks() {
         const status = ["running", "success", "failed", "canceled", "timeout"].includes(run.status) ? run.status : "failed"
         const trigger = scriptRunTrigger(run.trigger, run.dry_run)
         const duration = run.finished_at > run.started_at ? run.finished_at - run.started_at : 0
-        return <details key={run.id} open={expandedRuns[run.id] ?? index === 0} onToggle={event => setExpandedRuns(previous => ({ ...previous, [run.id]: event.currentTarget.open }))} className="rounded-md border p-3">
+        return <details key={run.id} open={expandedRuns[run.id] ?? index === 0} onToggle={event => { const open = event.currentTarget.open; setExpandedRuns(previous => ({ ...previous, [run.id]: open })) }} className="rounded-md border p-3">
           <summary className="cursor-pointer text-sm flex flex-wrap items-center gap-2">
             <span>{new Date(run.started_at * 1000).toLocaleString()}</span>
             <Badge variant={status === "failed" || status === "timeout" ? "destructive" : "outline"}>{t(`scripts.status.${status}`)}</Badge>
