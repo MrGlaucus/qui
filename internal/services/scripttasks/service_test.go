@@ -102,6 +102,65 @@ func TestPythonExecutionAndTimeout(t *testing.T) {
 	}
 }
 
+func TestRunTriggerMetadata(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 required")
+	}
+	s := testService(t)
+	ctx := context.Background()
+	script, err := s.SaveScript(ctx, models.ScriptDefinition{Name: "Example", Code: "pass", Parameters: json.RawMessage(`{}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	task, err := s.SaveTask(ctx, models.ScriptTask{Name: "Test", ScriptID: script.ID, Enabled: true, IntervalSeconds: 1, TimeoutSeconds: 5, Parameters: json.RawMessage(`{}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wait := func(id, trigger string) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			runs, err := s.Store.Runs(ctx, task.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, run := range runs {
+				if run.ID == id && run.Status != "running" {
+					if run.Trigger != trigger {
+						t.Fatalf("trigger: got %q, want %q", run.Trigger, trigger)
+					}
+					for {
+						s.mu.Lock()
+						_, busy := s.running[task.ID]
+						s.mu.Unlock()
+						if !busy {
+							return
+						}
+						time.Sleep(5 * time.Millisecond)
+					}
+				}
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatalf("run %s did not finish", id)
+	}
+	scheduled, err := s.run(task.ID, false, true)
+	if err != nil || scheduled.Trigger != "scheduled" {
+		t.Fatalf("scheduled: %+v %v", scheduled, err)
+	}
+	wait(scheduled.ID, "scheduled")
+	dry, err := s.Run(task.ID, true)
+	if err != nil || dry.Trigger != "dry-run" {
+		t.Fatalf("dry: %+v %v", dry, err)
+	}
+	wait(dry.ID, "dry-run")
+	manual, err := s.Run(task.ID, false)
+	if err != nil || manual.Trigger != "manual" {
+		t.Fatalf("manual: %+v %v", manual, err)
+	}
+	wait(manual.ID, "manual")
+}
+
 func TestRunningTaskCannotOverlapOrChange(t *testing.T) {
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 required")

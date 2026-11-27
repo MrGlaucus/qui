@@ -42,6 +42,7 @@ type ScriptTaskRun struct {
 	FinishedAt int64  `json:"finished_at"`
 	Status     string `json:"status"`
 	DryRun     bool   `json:"dry_run"`
+	Trigger    string `json:"trigger,omitempty"`
 	Log        string `json:"log"`
 }
 

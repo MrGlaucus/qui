@@ -6631,6 +6631,7 @@ components:
         finished_at: {type: integer, format: int64}
         status: {type: string, enum: [running, success, failed, canceled, timeout]}
         dry_run: {type: boolean}
+        trigger: {type: string, enum: [scheduled, manual, dry-run], description: How the run was started; absent on older records}
         log: {type: string}
     AutomationInput:
       type: object

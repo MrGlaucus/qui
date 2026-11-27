@@ -291,8 +291,14 @@ func (s *Service) run(id string, dry, scheduled bool) (models.ScriptTaskRun, err
 	if err != nil {
 		return run, err
 	}
+	trigger := "manual"
+	if scheduled {
+		trigger = "scheduled"
+	} else if dry {
+		trigger = "dry-run"
+	}
 	ctx, cancel := context.WithTimeout(s.ctx, time.Duration(task.TimeoutSeconds)*time.Second)
-	run = models.ScriptTaskRun{ID: uuid.NewString(), TaskID: id, StartedAt: time.Now().Unix(), Status: "running", DryRun: dry}
+	run = models.ScriptTaskRun{ID: uuid.NewString(), TaskID: id, StartedAt: time.Now().Unix(), Status: "running", DryRun: dry, Trigger: trigger}
 	if err = s.Store.SaveRun(s.ctx, run); err != nil {
 		cancel()
 		return run, err
