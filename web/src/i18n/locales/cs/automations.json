@@ -337,6 +337,22 @@
     "historyHint": "Posledních 100 běhů; uchovávají se 30 dní. Časy používají časové pásmo prohlížeče.",
     "cancelRun": "Zrušit běh",
     "noLog": "Žádný výstup.",
+    "state": {
+      "normal": "V pořádku",
+      "stalled": "Zaseknuté",
+      "paused": "Pozastavené",
+      "manual": "Ruční",
+      "oneShot": "Jednorázové dokončeno"
+    },
+    "trigger": {
+      "scheduled": "Naplánované",
+      "manual": "Ruční",
+      "dryRun": "Zkušební",
+      "unknown": "Neznámé"
+    },
+    "duration": "Trvání: {{seconds}} s",
+    "overdue": "Další běh: {{time}} (po termínu)",
+    "stalledWarning": "{{count}} úloha(y) mají zaseknuté plánování: další běh je po termínu. Zkontrolujte, zda QUI běží a zda není funkce vypnutá.",
     "deleteWarning": "Smazání úlohy nevratně odstraní její stav a historii. Používané skripty nelze smazat.",
     "failed": "Operace selhala",
     "permission": {

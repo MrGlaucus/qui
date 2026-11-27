@@ -342,6 +342,22 @@
     "historyHint": "展示最近 100 次运行，保留 30 天。时间使用浏览器所在时区。",
     "cancelRun": "停止当前运行",
     "noLog": "暂无日志。",
+    "state": {
+      "normal": "正常",
+      "stalled": "停滞",
+      "paused": "已暂停",
+      "manual": "手动",
+      "oneShot": "单次已完成"
+    },
+    "trigger": {
+      "scheduled": "定时",
+      "manual": "手动",
+      "dryRun": "试运行",
+      "unknown": "未知"
+    },
+    "duration": "耗时 {{seconds}} 秒",
+    "overdue": "下次运行：{{time}}（已过期）",
+    "stalledWarning": "检测到 {{count}} 个任务的自动调度已停滞：下次运行时间已过期。请检查 qui 服务是否在运行，以及该特性是否被禁用。",
     "deleteWarning": "删除任务会清除其状态和运行记录，无法恢复。被任务使用的脚本不能删除。",
     "failed": "操作失败",
     "permission": {

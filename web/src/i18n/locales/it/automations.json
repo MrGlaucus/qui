@@ -337,6 +337,22 @@
     "historyHint": "Ultime 100 esecuzioni, conservate per 30 giorni. Gli orari usano il fuso del browser.",
     "cancelRun": "Annulla esecuzione",
     "noLog": "Nessun log.",
+    "state": {
+      "normal": "Normale",
+      "stalled": "Bloccato",
+      "paused": "In pausa",
+      "manual": "Manuale",
+      "oneShot": "Eseguito una volta"
+    },
+    "trigger": {
+      "scheduled": "Pianificato",
+      "manual": "Manuale",
+      "dryRun": "Simulazione",
+      "unknown": "Sconosciuto"
+    },
+    "duration": "Durata: {{seconds}} s",
+    "overdue": "Prossima esecuzione: {{time}} (in ritardo)",
+    "stalledWarning": "{{count}} attività con pianificazione bloccata: la prossima esecuzione è in ritardo. Verificare che QUI sia in esecuzione e che la funzione non sia disabilitata.",
     "deleteWarning": "Eliminare un’attività rimuove definitivamente stato e cronologia. Non puoi eliminare script usati dalle attività.",
     "failed": "Operazione non riuscita",
     "permission": {

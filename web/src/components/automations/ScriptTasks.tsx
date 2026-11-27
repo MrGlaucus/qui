@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import type { ScriptDefinition, ScriptTask } from "@/types/script-tasks"
+import { scriptRunTrigger, scriptTaskState } from "@/lib/script-task-status"
 
 const permissions = ["limits", "tags", "categories", "recheck", "reannounce", "pause_resume", "delete", "notify"] as const
 const newScript: ScriptDefinition = { id: "", name: "", description: "", code: "from qui import ctx\n\nfor instance in ctx.instances():\n    ctx.log(instance['name'])\n", parameters: {}, builtin: false }
@@ -26,6 +27,7 @@ export function ScriptTasks() {
   const [task, setTask] = useState<ScriptTask | null>(null)
   const [parameters, setParameters] = useState("{}")
   const [history, setHistory] = useState<ScriptTask | null>(null)
+  const [expandedRuns, setExpandedRuns] = useState<Record<string, boolean>>({})
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [remove, setRemove] = useState<{ id: string; kind: "scripts" | "tasks" } | null>(null)
@@ -41,12 +43,15 @@ export function ScriptTasks() {
   const editTask = (value: ScriptTask) => { setError(""); setTask(value); setParameters(JSON.stringify(value.parameters, null, 2)) }
   const createTask = (value: ScriptDefinition) => editTask({ id: "", name: value.name, script_id: value.id, enabled: false, instance_ids: [], all_instances: false, tracker_domains: [], parameters: value.parameters, interval_seconds: 10, timeout_seconds: 60, run_at: 0, permissions: value.id === "hdsky" ? ["limits", "tags", "reannounce"] : [], next_run: 0 })
   const errorMessage = error || (query.error instanceof Error ? query.error.message : "")
+  const nowSeconds = Math.floor(Date.now() / 1000)
+  const stalledCount = query.data?.tasks.filter(value => scriptTaskState(value, nowSeconds) === "stalled").length ?? 0
 
   return <section className="rounded-lg border p-4 sm:p-6 space-y-4 min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">{t("scripts.title")}</h1><div className="flex flex-wrap gap-2"><ScriptApiReference /><Button variant="outline" onClick={() => editScript({ ...newScript })}>{t("scripts.newScript")}</Button></div></div>
     <p className="text-sm text-muted-foreground">{t("scripts.description")}</p>
     <p className="text-sm rounded-md border border-amber-500/30 p-3">{t("scripts.trustedWarning")}</p>
     {query.data && !query.data.python_available && <p className="text-sm text-destructive">{t("scripts.pythonMissing")}</p>}
+    {stalledCount > 0 && <p role="alert" className="text-sm rounded-md border border-destructive/50 bg-destructive/10 p-3 text-destructive">{t("scripts.stalledWarning", { count: stalledCount })}</p>}
     {errorMessage && <p role="alert" className="text-sm text-destructive break-words">{errorMessage}</p>}
     <div className="grid gap-3 md:grid-cols-2">
       {query.data?.scripts.map(value => <div key={value.id} className="rounded-md border p-3 space-y-3 min-w-0">
@@ -56,17 +61,24 @@ export function ScriptTasks() {
     </div>
     <h3 className="font-medium">{t("scripts.tasks")}</h3>
     {query.data?.tasks.length === 0 && <p className="text-sm text-muted-foreground">{t("scripts.empty")}</p>}
-    <div className="space-y-3">{query.data?.tasks.map(value => <div key={value.id} className="border rounded-md p-3 space-y-3">
-      <div className="flex flex-wrap items-center gap-2"><span className="font-medium break-words">{value.name}</span><Badge variant="outline">{t(value.enabled ? "scripts.enabled" : "scripts.disabled")}</Badge></div>
-      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">{value.all_instances ? t("scripts.allInstances") : value.instance_ids.map(id => <Badge key={id} variant="outline">{instances?.find(i => i.id === id)?.name ?? id}</Badge>)}{value.next_run > 0 && <span>{t("scripts.nextRun", { time: new Date(value.next_run * 1000).toLocaleString() })}</span>}</div>
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" disabled={busy || !query.data?.python_available} onClick={() => act(async () => { await api.runScriptTask(value.id, true); setHistory(value) })}>{t("scripts.dryRun")}</Button>
-        <Button size="sm" variant="outline" disabled={busy || !query.data?.python_available} onClick={() => act(async () => { await api.runScriptTask(value.id, false); setHistory(value) })}>{t("scripts.run")}</Button>
-        <Button size="sm" variant="outline" onClick={() => editTask(value)}>{t("scripts.edit")}</Button>
-        <Button size="sm" variant="ghost" onClick={() => setHistory(value)}>{t("scripts.history")}</Button>
-        <Button size="sm" variant="ghost" onClick={() => setRemove({ id: value.id, kind: "tasks" })}>{t("scripts.delete")}</Button>
+    <div className="space-y-3">{query.data?.tasks.map(value => {
+      const state = scriptTaskState(value, nowSeconds)
+      const runTime = new Date(value.next_run * 1000).toLocaleString()
+      return <div key={value.id} className="border rounded-md p-3 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium break-words">{value.name}</span>
+          <Badge variant={state === "stalled" ? "destructive" : state === "normal" ? "default" : "secondary"} className={state === "normal" ? "border-emerald-600/30 bg-emerald-600/15 text-emerald-700 dark:text-emerald-300" : undefined}>{t(`scripts.state.${state}`)}</Badge>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">{value.all_instances ? t("scripts.allInstances") : value.instance_ids.map(id => <Badge key={id} variant="outline">{instances?.find(i => i.id === id)?.name ?? id}</Badge>)}{value.next_run > 0 && (state === "stalled" ? <span className="text-destructive">{t("scripts.overdue", { time: runTime })}</span> : <span>{t("scripts.nextRun", { time: runTime })}</span>)}</div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={busy || !query.data?.python_available} onClick={() => act(async () => { await api.runScriptTask(value.id, true); setHistory(value) })}>{t("scripts.dryRun")}</Button>
+          <Button size="sm" variant="outline" disabled={busy || !query.data?.python_available} onClick={() => act(async () => { await api.runScriptTask(value.id, false); setHistory(value) })}>{t("scripts.run")}</Button>
+          <Button size="sm" variant="outline" onClick={() => editTask(value)}>{t("scripts.edit")}</Button>
+          <Button size="sm" variant="ghost" onClick={() => setHistory(value)}>{t("scripts.history")}</Button>
+          <Button size="sm" variant="ghost" onClick={() => setRemove({ id: value.id, kind: "tasks" })}>{t("scripts.delete")}</Button>
+        </div>
       </div>
-    </div>)}</div>
+    })}</div>
     <Dialog open={!!script} onOpenChange={open => !open && setScript(null)}><DialogContent className="sm:max-w-3xl max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{t("scripts.scriptEditor")}</DialogTitle><DialogDescription>{t("scripts.sdkHint")}</DialogDescription></DialogHeader>
       {script && <div className="space-y-4">
         <ScriptApiReference />
@@ -97,7 +109,21 @@ export function ScriptTasks() {
     <Dialog open={!!history} onOpenChange={open => !open && setHistory(null)}><DialogContent className="sm:max-w-3xl max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{t("scripts.history")} · {history?.name}</DialogTitle><DialogDescription>{t("scripts.historyHint")}</DialogDescription></DialogHeader>
       <Button variant="outline" disabled={busy} onClick={() => history && act(() => api.cancelScriptTask(history.id))}>{t("scripts.cancelRun")}</Button>
       {runs.error && <p role="alert" className="text-destructive">{runs.error.message}</p>}
-      {runs.data?.map(run => <details key={run.id} className="rounded-md border p-3"><summary className="cursor-pointer text-sm flex flex-wrap gap-2"><span>{new Date(run.started_at * 1000).toLocaleString()}</span><Badge variant="outline">{t(`scripts.status.${["running", "success", "failed", "canceled", "timeout"].includes(run.status) ? run.status : "failed"}`)}</Badge>{run.dry_run && <Badge variant="outline">{t("scripts.dryRun")}</Badge>}</summary><pre className="mt-3 text-xs whitespace-pre-wrap break-all max-h-80 overflow-y-auto">{run.log || t("scripts.noLog")}</pre></details>)}
+      {runs.data?.map((run, index) => {
+        const status = ["running", "success", "failed", "canceled", "timeout"].includes(run.status) ? run.status : "failed"
+        const trigger = scriptRunTrigger(run.trigger, run.dry_run)
+        const duration = run.finished_at > run.started_at ? run.finished_at - run.started_at : 0
+        return <details key={run.id} open={expandedRuns[run.id] ?? index === 0} onToggle={event => setExpandedRuns(previous => ({ ...previous, [run.id]: event.currentTarget.open }))} className="rounded-md border p-3">
+          <summary className="cursor-pointer text-sm flex flex-wrap items-center gap-2">
+            <span>{new Date(run.started_at * 1000).toLocaleString()}</span>
+            <Badge variant={status === "failed" || status === "timeout" ? "destructive" : "outline"}>{t(`scripts.status.${status}`)}</Badge>
+            <Badge variant="outline">{t(`scripts.trigger.${trigger}`)}</Badge>
+            <span className="text-xs text-muted-foreground">{t("scripts.duration", { seconds: duration })}</span>
+            {run.dry_run && <Badge variant="outline">{t("scripts.dryRun")}</Badge>}
+          </summary>
+          <pre className="mt-3 max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-md border bg-muted/40 p-3 font-mono text-xs">{run.log || t("scripts.noLog")}</pre>
+        </details>
+      })}
     </DialogContent></Dialog>
     <Dialog open={!!remove} onOpenChange={open => !open && setRemove(null)}><DialogContent><DialogHeader><DialogTitle>{t("scripts.delete")}</DialogTitle><DialogDescription>{t("scripts.deleteWarning")}</DialogDescription></DialogHeader>{error && <p role="alert" className="text-destructive">{error}</p>}<Button variant="destructive" disabled={busy} onClick={() => remove && act(async () => { await api.deleteScriptItem(remove.kind, remove.id); setRemove(null) })}>{t("scripts.delete")}</Button></DialogContent></Dialog>
   </section>

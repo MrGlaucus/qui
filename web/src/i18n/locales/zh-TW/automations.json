@@ -336,6 +336,22 @@
     "historyHint": "顯示最近 100 次執行，保留 30 天。時間使用瀏覽器所在時區。",
     "cancelRun": "停止目前執行",
     "noLog": "尚無記錄。",
+    "state": {
+      "normal": "正常",
+      "stalled": "停滯",
+      "paused": "已暫停",
+      "manual": "手動",
+      "oneShot": "單次已完成"
+    },
+    "trigger": {
+      "scheduled": "定時",
+      "manual": "手動",
+      "dryRun": "試執行",
+      "unknown": "未知"
+    },
+    "duration": "耗時 {{seconds}} 秒",
+    "overdue": "下次執行：{{time}}（已逾期）",
+    "stalledWarning": "偵測到 {{count}} 個任務的自動排程已停滯：下次執行時間已逾期。請確認 QUI 正在執行，且相關功能未被停用。",
     "deleteWarning": "刪除任務會清除其狀態與執行記錄，無法復原。任務使用中的指令碼無法刪除。",
     "failed": "操作失敗",
     "permission": {

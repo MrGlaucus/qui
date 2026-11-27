@@ -28,6 +28,7 @@ export interface ScriptTaskRun {
   finished_at: number
   status: string
   dry_run: boolean
+  trigger?: string
   log: string
 }
 export interface ScriptTaskOverview {

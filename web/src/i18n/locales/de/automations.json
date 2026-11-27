@@ -337,6 +337,22 @@
     "historyHint": "Die letzten 100 Ausführungen werden angezeigt und 30 Tage aufbewahrt. Zeiten verwenden die Browser-Zeitzone.",
     "cancelRun": "Ausführung abbrechen",
     "noLog": "Keine Protokolle.",
+    "state": {
+      "normal": "Regulär",
+      "stalled": "Stockiert",
+      "paused": "Pausiert",
+      "manual": "Manuell",
+      "oneShot": "Einmal ausgeführt"
+    },
+    "trigger": {
+      "scheduled": "Geplant",
+      "manual": "Manuell",
+      "dryRun": "Testlauf",
+      "unknown": "Unbekannt"
+    },
+    "duration": "Dauer: {{seconds}} s",
+    "overdue": "Nächster Lauf: {{time}} (überfällig)",
+    "stalledWarning": "{{count}} Aufgabe(n) mit stockierender Automatik: der nächste Lauf ist überfällig. Prüfen Sie, ob QUI läuft und die Funktion nicht deaktiviert ist.",
     "deleteWarning": "Das Löschen einer Aufgabe entfernt Zustand und Verlauf unwiderruflich. Verwendete Skripte können nicht gelöscht werden.",
     "failed": "Vorgang fehlgeschlagen",
     "permission": {

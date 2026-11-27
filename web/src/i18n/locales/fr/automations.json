@@ -337,6 +337,22 @@
     "historyHint": "Les 100 dernières exécutions sont affichées et conservées 30 jours. Les heures utilisent le fuseau du navigateur.",
     "cancelRun": "Annuler la tâche",
     "noLog": "Aucun journal.",
+    "state": {
+      "normal": "Normal",
+      "stalled": "Bloqué",
+      "paused": "En pause",
+      "manual": "Manuel",
+      "oneShot": "Tâche unique terminée"
+    },
+    "trigger": {
+      "scheduled": "Planifié",
+      "manual": "Manuel",
+      "dryRun": "Simulation",
+      "unknown": "Inconnu"
+    },
+    "duration": "Durée : {{seconds}} s",
+    "overdue": "Prochaine exécution : {{time}} (en retard)",
+    "stalledWarning": "{{count}} tâche(s) ont un planificateur bloqué : la prochaine exécution est en retard. Vérifiez que QUI est en cours d'exécution et que la fonctionnalité n'est pas désactivée.",
     "deleteWarning": "Supprimer une tâche efface définitivement son état et son historique. Un script utilisé par une tâche ne peut pas être supprimé.",
     "failed": "Échec de l’opération",
     "permission": {

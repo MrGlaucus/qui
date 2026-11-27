@@ -342,6 +342,22 @@
     "historyHint": "Latest 100 runs; retained for 30 days. Times are displayed in your browser’s timezone.",
     "cancelRun": "Cancel running task",
     "noLog": "No log output.",
+    "state": {
+      "normal": "On schedule",
+      "stalled": "Stalled",
+      "paused": "Paused",
+      "manual": "Manual",
+      "oneShot": "One-shot done"
+    },
+    "trigger": {
+      "scheduled": "Scheduled",
+      "manual": "Manual",
+      "dryRun": "Dry run",
+      "unknown": "Unknown"
+    },
+    "duration": "Duration: {{seconds}} s",
+    "overdue": "Next: {{time}} (overdue)",
+    "stalledWarning": "{{count}} task(s) have stalled automatic scheduling: the next run time is overdue. Check that QUI is running and the feature is not disabled.",
     "deleteWarning": "Deleting a task removes its state and history. This cannot be undone. Scripts used by tasks cannot be deleted.",
     "failed": "Operation failed",
     "permission": {

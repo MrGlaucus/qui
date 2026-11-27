@@ -336,6 +336,22 @@
     "historyHint": "Últimas 100 execuções, mantidas por 30 dias. Os horários usam o fuso do navegador.",
     "cancelRun": "Cancelar execução",
     "noLog": "Sem registros.",
+    "state": {
+      "normal": "Normal",
+      "stalled": "Parado",
+      "paused": "Pausado",
+      "manual": "Manual",
+      "oneShot": "Execução única concluída"
+    },
+    "trigger": {
+      "scheduled": "Agendado",
+      "manual": "Manual",
+      "dryRun": "Simulação",
+      "unknown": "Desconhecido"
+    },
+    "duration": "Duração: {{seconds}} s",
+    "overdue": "Próxima execução: {{time}} (atrasada)",
+    "stalledWarning": "{{count}} tarefa(s) com agendamento parado: a próxima execução está atrasada. Verifique se o QUI está em execução e se o recurso não está desativado.",
     "deleteWarning": "Excluir uma tarefa remove permanentemente seu estado e histórico. Scripts em uso não podem ser excluídos.",
     "failed": "Falha na operação",
     "permission": {
