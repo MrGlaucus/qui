@@ -28,7 +28,7 @@ export function ScriptTrackerSelect({ instanceIds, selected, onChange }: {
   })
   const { domainToCustomization } = buildTrackerCustomizationMaps(customizations.data)
   const options = new Map<string, Option>()
-  for (const domain of [...(trackers.data?.domains ?? []), ...(history.data ?? []), ...selected]) {
+  for (const domain of [...(trackers.data?.domains ?? []), ...(history.data ?? []), ...selected].filter(Boolean)) {
     const custom = domainToCustomization.get(domain.toLowerCase())
     const value = custom?.domains.join(",") ?? domain
     options.set(value, { value, label: custom?.displayName ?? domain })

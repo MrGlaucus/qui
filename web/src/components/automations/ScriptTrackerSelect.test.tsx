@@ -34,4 +34,10 @@ describe("Script tracker selection", () => {
     fireEvent.click(screen.getByText("Example"))
     expect(onChange).toHaveBeenCalledWith(["a.example.test", "b.example.test"])
   })
+  it("drops empty domains instead of rendering a blank option", () => {
+    render(<ScriptTrackerSelect instanceIds={[1]} selected={["", "old.example.test"]} onChange={vi.fn()} />)
+    expect(JSON.parse(screen.getByRole("status").textContent ?? "[]")).toEqual(["old.example.test"])
+    const buttons = screen.getAllByRole("button")
+    expect(buttons.every(button => (button.textContent ?? "").trim() !== "")).toBe(true)
+  })
 })

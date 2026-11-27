@@ -300,3 +300,33 @@ func TestTrackerSelectionMigrationAndValidation(t *testing.T) {
 		t.Fatal("URL accepted")
 	}
 }
+
+func TestSaveTaskDropsDeletedInstances(t *testing.T) {
+	s := testService(t)
+	ctx := context.Background()
+	script, err := s.SaveScript(ctx, models.ScriptDefinition{Name: "Example", Code: "pass", Parameters: json.RawMessage(`{}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	instance, err := s.instances.Create(ctx, "Example", "http://localhost:8080", "", "", nil, nil, false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	deleted := instance.ID + 1000
+	task := models.ScriptTask{Name: "Test", ScriptID: script.ID, TimeoutSeconds: 60, Parameters: json.RawMessage(`{}`), InstanceIDs: []int{instance.ID, deleted}}
+	saved, err := s.SaveTask(ctx, task)
+	if err != nil {
+		t.Fatalf("save with a deleted instance ID must succeed: %v", err)
+	}
+	if len(saved.InstanceIDs) != 1 || saved.InstanceIDs[0] != instance.ID {
+		t.Fatalf("deleted instance ID not dropped: %v", saved.InstanceIDs)
+	}
+	stored, err := s.Store.Task(ctx, saved.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stored.InstanceIDs) != 1 || stored.InstanceIDs[0] != instance.ID {
+		t.Fatalf("deleted instance ID persisted: %v", stored.InstanceIDs)
+	}
+}

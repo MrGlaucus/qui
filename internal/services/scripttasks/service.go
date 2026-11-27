@@ -186,11 +186,16 @@ func (s *Service) SaveTask(ctx context.Context, item models.ScriptTask) (models.
 	if err != nil {
 		return item, err
 	}
+	// An instance may be deleted while a task still references it. Drop those
+	// stale IDs instead of rejecting the whole save, otherwise the task becomes
+	// impossible to edit or save through the UI (the deleted ID is not shown).
+	validIDs := make([]int, 0, len(item.InstanceIDs))
 	for _, id := range item.InstanceIDs {
-		if !slices.ContainsFunc(instances, func(i *models.Instance) bool { return i.ID == id }) {
-			return item, fmt.Errorf("unknown instance: %d", id)
+		if slices.ContainsFunc(instances, func(i *models.Instance) bool { return i.ID == id }) {
+			validIDs = append(validIDs, id)
 		}
 	}
+	item.InstanceIDs = validIDs
 	for _, p := range item.Permissions {
 		if !slices.Contains([]string{"limits", "tags", "categories", "recheck", "reannounce", "pause_resume", "delete", "notify"}, p) {
 			return item, fmt.Errorf("unknown permission: %s", p)
