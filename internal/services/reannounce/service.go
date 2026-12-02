@@ -470,6 +470,11 @@ func (s *Service) executeJob(parentCtx context.Context, instanceID int, hash str
 		return
 	}
 	s.recordActivity(instanceID, hash, torrentName, freshTrackers, ActivityOutcomeSucceeded, "reannounce job succeeded")
+	// Tracker status only changes once the tracker answers, so the health pass
+	// waits instead of reading the status this call just replaced.
+	if s.syncManager != nil {
+		s.syncManager.ScheduleTrackerHealthRefresh(instanceID)
+	}
 }
 
 func (s *Service) finishJob(instanceID int, hash string) {

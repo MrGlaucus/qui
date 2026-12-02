@@ -91,6 +91,16 @@ const (
 	trackerHealthRefreshTimeout = 30 * time.Second
 	trackerHealthRefreshSlow    = 10 * time.Second
 	torrentResponseFreshWindow  = 2 * time.Second
+
+	// A reannounce changes tracker status, but qBittorrent only rewrites it once
+	// the tracker answers. Wait past that before recomputing health, so the pass
+	// sees the new status instead of the one it just replaced.
+	trackerHealthReannounceDelay = 4 * time.Second
+
+	// A delete-with-files request is queued by qBittorrent, so the torrents can
+	// outlive the HTTP response by a moment. Poll briefly before calling it done.
+	deleteFilesVerifyAttempts = 10
+	deleteFilesVerifyInterval = 300 * time.Millisecond
 )
 
 func trackerHealthRefreshLevel(elapsed time.Duration) zerolog.Level {
@@ -422,10 +432,12 @@ type SyncManager struct {
 	fileFetchMaxConcurrent int
 
 	// Background tracker health cache - refreshed periodically per instance
-	trackerHealthMu      sync.RWMutex
-	trackerHealthCache   map[int]*TrackerHealthCounts
-	trackerHealthCancel  map[int]context.CancelFunc // cancel funcs for background loops
-	trackerHealthRefresh time.Duration              // refresh interval (default 60s)
+	trackerHealthMu         sync.RWMutex
+	trackerHealthCache      map[int]*TrackerHealthCounts
+	trackerHealthCancel     map[int]context.CancelFunc // cancel funcs for background loops
+	trackerHealthDebounce   map[int]*time.Timer        // pending post-reannounce refreshes
+	trackerHealthRefresh    time.Duration              // refresh interval (default 60s)
+	trackerHealthReannounce time.Duration              // delay before a reannounce-driven refresh
 
 	// Validated tracker mapping cache - avoids stale MainData.Trackers entries.
 	// trackerMappingGen moves on every mapping write, for any instance, so
@@ -500,7 +512,9 @@ func NewSyncManager(clientPool *ClientPool, trackerCustomizationStore TrackerCus
 		fileFetchMaxConcurrent:    16,
 		trackerHealthCache:        make(map[int]*TrackerHealthCounts),
 		trackerHealthCancel:       make(map[int]context.CancelFunc),
+		trackerHealthDebounce:     make(map[int]*time.Timer),
 		trackerHealthRefresh:      60 * time.Second,
+		trackerHealthReannounce:   trackerHealthReannounceDelay,
 		validatedTrackerMapping:   make(map[int]*ValidatedTrackerMapping),
 		trackerDisplayNameCache:   ttlcache.New[string, map[string]string](ttlcache.SetDefaultTTL(60 * time.Second)),
 		trackerCustomizationCache: ttlcache.New[string, []*models.TrackerCustomization](ttlcache.SetDefaultTTL(60 * time.Second)),
@@ -677,6 +691,10 @@ func (sm *SyncManager) StopTrackerHealthRefresh(instanceID int) {
 		cancel()
 		delete(sm.trackerHealthCancel, instanceID)
 	}
+	if timer, exists := sm.trackerHealthDebounce[instanceID]; exists {
+		timer.Stop()
+		delete(sm.trackerHealthDebounce, instanceID)
+	}
 	delete(sm.trackerHealthCache, instanceID)
 }
 
@@ -699,6 +717,45 @@ func (sm *SyncManager) trackerHealthRefreshLoop(ctx context.Context, instanceID 
 			sm.refreshTrackerHealthCounts(ctx, instanceID)
 		}
 	}
+}
+
+// ScheduleTrackerHealthRefresh recomputes tracker health shortly after an action
+// that changes tracker status but does not run through BulkAction, such as the
+// reannounce service retrying a torrent with unhealthy trackers.
+func (sm *SyncManager) ScheduleTrackerHealthRefresh(instanceID int) {
+	sm.scheduleTrackerHealthRefresh(instanceID)
+}
+
+// scheduleTrackerHealthRefresh recomputes tracker health shortly after an action
+// that changes tracker status, so the sidebar counts and health filter do not
+// wait for the next periodic pass. Repeated calls in one burst collapse into a
+// single refresh: a batch reannounce of fifty torrents still pays for one pass.
+func (sm *SyncManager) scheduleTrackerHealthRefresh(instanceID int) {
+	delay := sm.trackerHealthReannounce
+	if delay <= 0 {
+		delay = trackerHealthReannounceDelay
+	}
+
+	sm.trackerHealthMu.Lock()
+	if timer, exists := sm.trackerHealthDebounce[instanceID]; exists {
+		timer.Stop()
+	}
+	sm.trackerHealthDebounce[instanceID] = time.AfterFunc(delay, func() {
+		sm.trackerHealthMu.Lock()
+		delete(sm.trackerHealthDebounce, instanceID)
+		_, running := sm.trackerHealthCancel[instanceID]
+		sm.trackerHealthMu.Unlock()
+
+		// The instance may have been stopped while the timer waited; refreshing
+		// then would repopulate a cache that was just dropped on purpose.
+		if !running {
+			return
+		}
+
+		// refreshTrackerHealthCounts bounds itself, so it owns the whole check.
+		sm.refreshTrackerHealthCounts(context.Background(), instanceID)
+	})
+	sm.trackerHealthMu.Unlock()
 }
 
 // refreshTrackerHealthCounts fetches tracker data and calculates health counts
@@ -2688,7 +2745,25 @@ func (sm *SyncManager) BulkAction(ctx context.Context, instanceID int, hashes []
 			}
 		}
 	case "deleteWithFiles":
+		// Pause first. qBittorrent cannot remove files a live torrent still holds
+		// open, and it answers 200 either way, so the pause is what makes the file
+		// removal actually land.
+		if pauseErr := client.PauseCtx(ctx, canonicalHashes); pauseErr != nil {
+			log.Warn().Err(pauseErr).Int("instanceID", instanceID).Int("count", len(canonicalHashes)).
+				Msg("bulk delete: could not pause torrents before deleting files")
+		}
 		err = client.DeleteTorrentsCtx(ctx, canonicalHashes, true)
+		if err == nil {
+			if remaining := waitForTorrentsRemoved(ctx, client, canonicalHashes); len(remaining) > 0 {
+				log.Warn().Int("instanceID", instanceID).Int("count", len(remaining)).Strs("hashes", remaining).
+					Msg("bulk delete: torrents survived the delete, retrying once")
+				if retryErr := client.DeleteTorrentsCtx(ctx, remaining, true); retryErr != nil {
+					err = retryErr
+				} else if stillPresent := waitForTorrentsRemoved(ctx, client, remaining); len(stillPresent) > 0 {
+					err = fmt.Errorf("delete with files left %d torrent(s) in qBittorrent: %s", len(stillPresent), strings.Join(stillPresent, ","))
+				}
+			}
+		}
 		// Invalidate caches for deleted torrents
 		if err == nil {
 			if managedDeleteBackend != nil {
@@ -2714,8 +2789,12 @@ func (sm *SyncManager) BulkAction(ctx context.Context, instanceID int, hashes []
 		}
 		err = client.RecheckCtx(recheckCtx, canonicalHashes)
 	case "reannounce":
-		// No cache update needed - no visible state change
 		err = client.ReAnnounceTorrentsCtx(ctx, canonicalHashes)
+		if err == nil {
+			// Tracker status changes once the tracker answers, which is after this
+			// call returns. Health is recomputed on a delay for that reason.
+			sm.scheduleTrackerHealthRefresh(instanceID)
+		}
 	case "increasePriority":
 		err = client.IncreasePriorityCtx(ctx, canonicalHashes)
 	case "decreasePriority":
@@ -2730,15 +2809,69 @@ func (sm *SyncManager) BulkAction(ctx context.Context, instanceID int, hashes []
 		return fmt.Errorf("unknown bulk action: %s", action)
 	}
 
-	// Refresh the sync cache shortly after any visible mutation. The list read path
-	// never applies optimistic state and never blocks for fresh data, so without
-	// this the frontend's post-action refetch races the 2s sync loop and can serve
-	// the pre-action state (reannounce is excluded: no visible state change).
-	if err == nil && action != "reannounce" {
+	// Refresh the sync cache shortly after any mutation. The list read path never
+	// applies optimistic state and never blocks for fresh data, so without this the
+	// frontend's post-action refetch races the 2s sync loop and can serve the
+	// pre-action state. Reannounce is included: it changes tracker status, which
+	// the list renders as tracker health.
+	if err == nil {
 		sm.syncAfterModification(instanceID, client, action)
 	}
 
 	return err
+}
+
+// torrentLister is the slice of the qBittorrent client the delete check needs.
+type torrentLister interface {
+	GetTorrentsCtx(ctx context.Context, o qbt.TorrentFilterOptions) ([]qbt.Torrent, error)
+}
+
+// waitForTorrentsRemoved polls qBittorrent until every hash is gone from the
+// instance, and returns the hashes that are still present when the budget runs
+// out. A delete-with-files call only reports that qBittorrent accepted the
+// request; without this check a rejected removal is indistinguishable from a
+// real one, and the caller records a success it never verified.
+func waitForTorrentsRemoved(ctx context.Context, client torrentLister, hashes []string) []string {
+	if len(hashes) == 0 {
+		return nil
+	}
+
+	remaining := hashes
+	for attempt := range deleteFilesVerifyAttempts {
+		if attempt > 0 {
+			select {
+			case <-ctx.Done():
+				return remaining
+			case <-time.After(deleteFilesVerifyInterval):
+			}
+		}
+
+		torrents, err := client.GetTorrentsCtx(ctx, qbt.TorrentFilterOptions{Hashes: hashes})
+		if err != nil {
+			// A failed lookup says nothing about the torrents, so keep the last
+			// known answer and try again.
+			continue
+		}
+
+		present := make(map[string]struct{}, len(torrents))
+		for _, torrent := range torrents {
+			present[strings.ToLower(torrent.Hash)] = struct{}{}
+		}
+
+		stillPresent := make([]string, 0, len(remaining))
+		for _, hash := range hashes {
+			if _, ok := present[strings.ToLower(hash)]; ok {
+				stillPresent = append(stillPresent, hash)
+			}
+		}
+
+		remaining = stillPresent
+		if len(remaining) == 0 {
+			return nil
+		}
+	}
+
+	return remaining
 }
 
 func bulkActionRetryAttempts(ctx context.Context, resolved, requested int) int {
