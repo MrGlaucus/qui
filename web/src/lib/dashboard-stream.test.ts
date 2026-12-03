@@ -58,6 +58,7 @@ function makeInstance(overrides: Partial<InstanceResponse> = {}): InstanceRespon
     fallbackToRegularMode: true,
     dailyTrafficEnabled: true,
     countryCode: "",
+    totalSpaceBytes: 0,
     sortOrder: 0,
     isActive: true,
     reannounceSettings: {
