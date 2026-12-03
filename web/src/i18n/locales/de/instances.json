@@ -79,7 +79,9 @@
       "authTypeDescription": "Wähle aus, wie sich qui bei qBittorrent authentifizieren soll.",
       "dailyTrafficEnabled": "Tägliche Verkehrserfassung",
       "dailyTrafficEnabledDescription": "Erfasst tägliche Upload-/Download-Summen und Spitzenwerte für diese Instanz. Deaktivieren stoppt die Datenerfassung.",
-      "country": "Country / Region"
+      "country": "Country / Region",
+      "totalSpace": "Gesamtkapazität",
+      "totalSpaceDescription": "Optional. Gesamtspeicher dieser Instanz in GB (dezimal). Aktiviert die Bedingung „Freier Speicher %“; leer lassen, um sie für diese Instanz zu überspringen."
     },
     "placeholders": {
       "instanceName": "z. B. Hauptserver oder Heim-qBittorrent",
@@ -90,7 +92,8 @@
       "basicAuthUsername": "Basic-Auth-Benutzername",
       "basicAuthPassword": "Basic-Auth-Passwort eingeben (erforderlich)",
       "apiKeyNew": "qBittorrent-API-Key",
-      "apiKeyExisting": "Leer lassen, um den aktuellen API-Key zu behalten"
+      "apiKeyExisting": "Leer lassen, um den aktuellen API-Key zu behalten",
+      "totalSpace": "z. B. 2000"
     },
     "validation": {
       "nameRequired": "Instanzname ist erforderlich",

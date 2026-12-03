@@ -89,6 +89,7 @@ const (
 	FieldMaxRatio         = models.FieldMaxRatio
 	FieldUploadedOverSize = models.FieldUploadedOverSize
 	FieldProgress         = models.FieldProgress
+	FieldFreeSpacePercent = models.FieldFreeSpacePercent
 	FieldAvailability     = models.FieldAvailability
 	FieldPopularity       = models.FieldPopularity
 

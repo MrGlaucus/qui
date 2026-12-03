@@ -212,7 +212,8 @@
       "EXISTS_ON_SAME_INSTANCE": "동일 인스턴스에 Cross-seed 존재",
       "SEEDING_ON_SAME_INSTANCE": "동일 인스턴스에서 Cross-seed 시딩 중",
       "CROSS_SEED_TAGS": "크로스시드 태그",
-      "HARDLINK_SCOPE": "하드링크 범위"
+      "HARDLINK_SCOPE": "하드링크 범위",
+      "FREE_SPACE_PERCENT": "여유 공간 %"
     },
     "fieldGroups": {
       "Identity": "식별",
@@ -291,7 +292,8 @@
     },
     "capabilityReasons": {
       "trackerHealth": "qBittorrent 5.1+ 필요",
-      "localFilesystemAccess": "로컬 파일시스템 접근 필요"
+      "localFilesystemAccess": "로컬 파일시스템 접근 필요",
+      "totalSpaceConfigured": "이 인스턴스에 총 용량 설정이 필요합니다"
     },
     "holdFor": {
       "label": "연속 충족 시간(초)",

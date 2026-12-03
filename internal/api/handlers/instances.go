@@ -317,6 +317,7 @@ func (h *InstancesHandler) buildInstanceResponse(ctx context.Context, instance *
 		FallbackToRegularMode:    instance.FallbackToRegularMode,
 		DailyTrafficEnabled:      instance.DailyTrafficEnabled,
 		CountryCode:              instance.CountryCode,
+		TotalSpaceBytes:          instance.TotalSpaceBytes,
 		Connected:                healthy,
 		HasDecryptionError:       hasDecryptionError,
 		ConnectionStatus:         connectionStatus,
@@ -361,6 +362,7 @@ func (h *InstancesHandler) buildQuickInstanceResponse(instance *models.Instance)
 		FallbackToRegularMode:    instance.FallbackToRegularMode,
 		DailyTrafficEnabled:      instance.DailyTrafficEnabled,
 		CountryCode:              instance.CountryCode,
+		TotalSpaceBytes:          instance.TotalSpaceBytes,
 		Connected:                false, // Will be updated asynchronously
 		HasDecryptionError:       false,
 		SortOrder:                instance.SortOrder,
@@ -442,6 +444,7 @@ type CreateInstanceRequest struct {
 	TLSSkipVerify            bool                               `json:"tlsSkipVerify,omitempty"`
 	HasLocalFilesystemAccess *bool                              `json:"hasLocalFilesystemAccess,omitempty"`
 	CountryCode              string                             `json:"countryCode,omitempty"`
+	TotalSpaceBytes          int64                              `json:"totalSpaceBytes,omitempty"`
 	ReannounceSettings       *InstanceReannounceSettingsPayload `json:"reannounceSettings,omitempty"`
 	CloneInstanceID          int                                `json:"cloneInstanceId,omitempty"`
 }
@@ -464,6 +467,7 @@ type UpdateInstanceRequest struct {
 	FallbackToRegularMode    *bool                              `json:"fallbackToRegularMode,omitempty"`
 	DailyTrafficEnabled      *bool                              `json:"dailyTrafficEnabled,omitempty"`
 	CountryCode              *string                            `json:"countryCode,omitempty"`
+	TotalSpaceBytes          *int64                             `json:"totalSpaceBytes,omitempty"`
 	ReannounceSettings       *InstanceReannounceSettingsPayload `json:"reannounceSettings,omitempty"`
 }
 
@@ -488,6 +492,7 @@ type InstanceResponse struct {
 	FallbackToRegularMode    bool                              `json:"fallbackToRegularMode"`
 	DailyTrafficEnabled      bool                              `json:"dailyTrafficEnabled"`
 	CountryCode              string                            `json:"countryCode"`
+	TotalSpaceBytes          int64                             `json:"totalSpaceBytes"`
 	Connected                bool                              `json:"connected"`
 	HasDecryptionError       bool                              `json:"hasDecryptionError"`
 	RecentErrors             []models.InstanceError            `json:"recentErrors,omitempty"`
@@ -666,6 +671,10 @@ func (h *InstancesHandler) CreateInstance(w http.ResponseWriter, r *http.Request
 		RespondError(w, http.StatusBadRequest, "Name and host are required")
 		return
 	}
+	if req.TotalSpaceBytes < 0 {
+		RespondError(w, http.StatusBadRequest, "Total space must not be negative")
+		return
+	}
 
 	// When cloning an instance, copy credentials for any untouched fields so the
 	// user does not have to re-enter them. Resolve them to plaintext here because
@@ -679,7 +688,7 @@ func (h *InstancesHandler) CreateInstance(w http.ResponseWriter, r *http.Request
 	}
 
 	// Create instance
-	instance, err := h.instanceStore.CreateWithCountry(r.Context(), req.Name, req.Host, req.Username, req.Password, req.BasicUsername, req.BasicPassword, req.TLSSkipVerify, req.HasLocalFilesystemAccess, req.CountryCode, req.APIKey)
+	instance, err := h.instanceStore.CreateWithCountry(r.Context(), req.Name, req.Host, req.Username, req.Password, req.BasicUsername, req.BasicPassword, req.TLSSkipVerify, req.HasLocalFilesystemAccess, req.CountryCode, req.TotalSpaceBytes, req.APIKey)
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to create instance")
 		RespondError(w, http.StatusInternalServerError, "Failed to create instance")
@@ -768,6 +777,10 @@ func (h *InstancesHandler) UpdateInstance(w http.ResponseWriter, r *http.Request
 		RespondError(w, http.StatusBadRequest, "Name and host are required")
 		return
 	}
+	if req.TotalSpaceBytes != nil && *req.TotalSpaceBytes < 0 {
+		RespondError(w, http.StatusBadRequest, "Total space must not be negative")
+		return
+	}
 
 	// Fetch existing instance to handle redacted values
 	existingInstance, err := h.instanceStore.Get(r.Context(), instanceID)
@@ -853,6 +866,7 @@ func (h *InstancesHandler) UpdateInstance(w http.ResponseWriter, r *http.Request
 		FallbackToRegularMode:    req.FallbackToRegularMode,
 		DailyTrafficEnabled:      req.DailyTrafficEnabled,
 		CountryCode:              req.CountryCode,
+		TotalSpaceBytes:          req.TotalSpaceBytes,
 	}
 	instance, err := h.instanceStore.Update(r.Context(), instanceID, req.Name, req.Host, req.Username, req.Password, req.BasicUsername, req.BasicPassword, updateParams, req.APIKey)
 	if err != nil {

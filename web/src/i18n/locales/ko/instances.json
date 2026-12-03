@@ -79,7 +79,9 @@
       "authTypeDescription": "qui가 qBittorrent에 인증하는 방식을 선택하세요.",
       "dailyTrafficEnabled": "일일 트래픽 기록",
       "dailyTrafficEnabledDescription": "이 인스턴스의 일별 업로드/다운로드 합계와 최대 속도를 기록합니다. 비활성화하면 새 데이터 수집을 중단합니다.",
-      "country": "Country / Region"
+      "country": "Country / Region",
+      "totalSpace": "총 용량",
+      "totalSpaceDescription": "선택 사항입니다. 이 인스턴스의 총 저장 용량을 GB(10진수)로 입력하세요. '여유 공간 %' 조건이 활성화되며, 비워 두면 이 인스턴스에서 해당 조건을 건너뜁니다."
     },
     "placeholders": {
       "instanceName": "예: 메인 서버 또는 홈 qBittorrent",
@@ -90,7 +92,8 @@
       "basicAuthUsername": "기본 인증 사용자 이름",
       "basicAuthPassword": "기본 인증 비밀번호 입력(필수)",
       "apiKeyNew": "qBittorrent API 키",
-      "apiKeyExisting": "현재 API 키를 유지하려면 비워 두기"
+      "apiKeyExisting": "현재 API 키를 유지하려면 비워 두기",
+      "totalSpace": "예: 2000"
     },
     "validation": {
       "nameRequired": "인스턴스 이름은 필수입니다",

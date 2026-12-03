@@ -779,6 +779,10 @@ const (
 	FieldMaxRatio         ConditionField = "MAX_RATIO"
 	FieldUploadedOverSize ConditionField = "UPLOADED_OVER_SIZE"
 	FieldProgress         ConditionField = "PROGRESS"
+	// FieldFreeSpacePercent is the share of the instance's configured total
+	// capacity that is free, stored as 0-1 like PROGRESS. It needs a configured
+	// total space and is skipped on instances that do not have one.
+	FieldFreeSpacePercent ConditionField = "FREE_SPACE_PERCENT"
 	FieldAvailability     ConditionField = "AVAILABILITY"
 	FieldPopularity       ConditionField = "POPULARITY"
 

@@ -211,7 +211,8 @@
       "EXISTS_ON_SAME_INSTANCE": "輔種存在於同一實例",
       "SEEDING_ON_SAME_INSTANCE": "輔種在同一實例做種",
       "CROSS_SEED_TAGS": "交叉做種標籤",
-      "HARDLINK_SCOPE": "硬連結範圍"
+      "HARDLINK_SCOPE": "硬連結範圍",
+      "FREE_SPACE_PERCENT": "剩餘空間比例"
     },
     "fieldGroups": {
       "Identity": "識別",
@@ -290,7 +291,8 @@
     },
     "capabilityReasons": {
       "trackerHealth": "需要 qBittorrent 5.1+",
-      "localFilesystemAccess": "需要本機檔案系統存取權限"
+      "localFilesystemAccess": "需要本機檔案系統存取權限",
+      "totalSpaceConfigured": "需要為此實例設定總空間大小"
     },
     "holdFor": {
       "label": "連續滿足（秒）",

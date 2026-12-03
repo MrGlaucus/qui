@@ -49,6 +49,9 @@ type Instance struct {
 	DailyTrafficEnabled bool `json:"dailyTrafficEnabled"`
 	// Optional ISO 3166-1 alpha-2 country code (lowercase) for flag display
 	CountryCode string `json:"countryCode"`
+	// Optional total capacity of the instance's filesystem in bytes.
+	// Zero means unconfigured; percentage conditions skip on such instances.
+	TotalSpaceBytes int64 `json:"totalSpaceBytes"`
 }
 
 func (i Instance) MarshalJSON() ([]byte, error) {
@@ -72,6 +75,7 @@ func (i Instance) MarshalJSON() ([]byte, error) {
 		FallbackToRegularMode    bool       `json:"fallbackToRegularMode"`
 		DailyTrafficEnabled      bool       `json:"dailyTrafficEnabled"`
 		CountryCode              string     `json:"countryCode"`
+		TotalSpaceBytes          int64      `json:"totalSpaceBytes"`
 		LastConnectedAt          *time.Time `json:"last_connected_at,omitempty"`
 		CreatedAt                time.Time  `json:"created_at"`
 		UpdatedAt                time.Time  `json:"updated_at"`
@@ -101,6 +105,7 @@ func (i Instance) MarshalJSON() ([]byte, error) {
 		FallbackToRegularMode:    i.FallbackToRegularMode,
 		DailyTrafficEnabled:      i.DailyTrafficEnabled,
 		CountryCode:              i.CountryCode,
+		TotalSpaceBytes:          i.TotalSpaceBytes,
 	})
 }
 
@@ -124,6 +129,7 @@ func (i *Instance) UnmarshalJSON(data []byte) error {
 		UseReflinks              *bool      `json:"useReflinks,omitempty"`
 		FallbackToRegularMode    *bool      `json:"fallbackToRegularMode,omitempty"`
 		DailyTrafficEnabled      *bool      `json:"dailyTrafficEnabled,omitempty"`
+		TotalSpaceBytes          *int64     `json:"totalSpaceBytes,omitempty"`
 		LastConnectedAt          *time.Time `json:"last_connected_at,omitempty"`
 		CreatedAt                time.Time  `json:"created_at"`
 		UpdatedAt                time.Time  `json:"updated_at"`
@@ -180,6 +186,11 @@ func (i *Instance) UnmarshalJSON(data []byte) error {
 		i.DailyTrafficEnabled = *temp.DailyTrafficEnabled
 	} else {
 		i.DailyTrafficEnabled = true
+	}
+
+	// Total space is opt-in: zero keeps the instance unconfigured.
+	if temp.TotalSpaceBytes != nil {
+		i.TotalSpaceBytes = *temp.TotalSpaceBytes
 	}
 
 	// Handle password - don't overwrite if redacted
@@ -303,11 +314,12 @@ func validateAndNormalizeHost(rawHost string) (string, error) {
 }
 
 func (s *InstanceStore) Create(ctx context.Context, name, rawHost, username, password string, basicUsername, basicPassword *string, tlsSkipVerify bool, hasLocalFilesystemAccess *bool, apiKey ...string) (*Instance, error) {
-	return s.CreateWithCountry(ctx, name, rawHost, username, password, basicUsername, basicPassword, tlsSkipVerify, hasLocalFilesystemAccess, "", apiKey...)
+	return s.CreateWithCountry(ctx, name, rawHost, username, password, basicUsername, basicPassword, tlsSkipVerify, hasLocalFilesystemAccess, "", 0, apiKey...)
 }
 
-// CreateWithCountry creates an instance and persists its optional country code.
-func (s *InstanceStore) CreateWithCountry(ctx context.Context, name, rawHost, username, password string, basicUsername, basicPassword *string, tlsSkipVerify bool, hasLocalFilesystemAccess *bool, countryCode string, apiKey ...string) (*Instance, error) {
+// CreateWithCountry creates an instance and persists its optional country code
+// and filesystem capacity.
+func (s *InstanceStore) CreateWithCountry(ctx context.Context, name, rawHost, username, password string, basicUsername, basicPassword *string, tlsSkipVerify bool, hasLocalFilesystemAccess *bool, countryCode string, totalSpaceBytes int64, apiKey ...string) (*Instance, error) {
 	if len(apiKey) > 0 {
 		apiKey = apiKey[:1]
 	} else {
@@ -413,9 +425,10 @@ func (s *InstanceStore) CreateWithCountry(ctx context.Context, name, rawHost, us
 			tls_skip_verify,
 			has_local_filesystem_access,
 			country_code,
+			total_space_bytes,
 			sort_order
 		)
-		SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, next_order FROM next_sort
+		SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, next_order FROM next_sort
 		RETURNING id, password_encrypted, basic_password_encrypted, tls_skip_verify, sort_order, is_active, has_local_filesystem_access
 		`,
 		nameID,
@@ -428,6 +441,7 @@ func (s *InstanceStore) CreateWithCountry(ctx context.Context, name, rawHost, us
 		BoolToSQLite(tlsSkipVerify),
 		BoolToSQLite(localAccess),
 		countryCode,
+		totalSpaceBytes,
 	).Scan(
 		&instanceID,
 		&passwordEncrypted,
@@ -451,6 +465,7 @@ func (s *InstanceStore) CreateWithCountry(ctx context.Context, name, rawHost, us
 		TLSSkipVerify:            SQLiteIntToBool(tlsSkipVerifyResult),
 		HasLocalFilesystemAccess: SQLiteIntToBool(hasLocalFilesystemAccessResult),
 		CountryCode:              countryCode,
+		TotalSpaceBytes:          totalSpaceBytes,
 		SortOrder:                sortOrder,
 		IsActive:                 SQLiteIntToBool(isActive),
 	}
@@ -471,7 +486,7 @@ func (s *InstanceStore) CreateWithCountry(ctx context.Context, name, rawHost, us
 
 func (s *InstanceStore) Get(ctx context.Context, id int) (*Instance, error) {
 	query := `
-		SELECT id, name, host, username, password_encrypted, api_key_encrypted, basic_username, basic_password_encrypted, tls_skip_verify, sort_order, is_active, has_local_filesystem_access, use_hardlinks, hardlink_base_dir, hardlink_dir_preset, use_reflinks, fallback_to_regular_mode, daily_traffic_enabled, country_code
+		SELECT id, name, host, username, password_encrypted, api_key_encrypted, basic_username, basic_password_encrypted, tls_skip_verify, sort_order, is_active, has_local_filesystem_access, use_hardlinks, hardlink_base_dir, hardlink_dir_preset, use_reflinks, fallback_to_regular_mode, daily_traffic_enabled, country_code, total_space_bytes
 		FROM instances_view
 		WHERE id = ?
 	`
@@ -489,6 +504,7 @@ func (s *InstanceStore) Get(ctx context.Context, id int) (*Instance, error) {
 	var fallbackToRegularMode int
 	var dailyTrafficEnabled int
 	var countryCode string
+	var totalSpaceBytes int64
 
 	err := s.db.QueryRowContext(ctx, query, id).Scan(
 		&instanceID,
@@ -510,6 +526,7 @@ func (s *InstanceStore) Get(ctx context.Context, id int) (*Instance, error) {
 		&fallbackToRegularMode,
 		&dailyTrafficEnabled,
 		&countryCode,
+		&totalSpaceBytes,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -536,6 +553,7 @@ func (s *InstanceStore) Get(ctx context.Context, id int) (*Instance, error) {
 		FallbackToRegularMode:    SQLiteIntToBool(fallbackToRegularMode),
 		DailyTrafficEnabled:      SQLiteIntToBool(dailyTrafficEnabled),
 		CountryCode:              countryCode,
+		TotalSpaceBytes:          totalSpaceBytes,
 	}
 
 	if basicUsername.Valid {
@@ -555,7 +573,7 @@ func (s *InstanceStore) List(ctx context.Context) ([]*Instance, error) {
 	}
 
 	query := fmt.Sprintf(`
-		SELECT id, name, host, username, password_encrypted, api_key_encrypted, basic_username, basic_password_encrypted, tls_skip_verify, sort_order, is_active, has_local_filesystem_access, use_hardlinks, hardlink_base_dir, hardlink_dir_preset, use_reflinks, fallback_to_regular_mode, daily_traffic_enabled, country_code
+		SELECT id, name, host, username, password_encrypted, api_key_encrypted, basic_username, basic_password_encrypted, tls_skip_verify, sort_order, is_active, has_local_filesystem_access, use_hardlinks, hardlink_base_dir, hardlink_dir_preset, use_reflinks, fallback_to_regular_mode, daily_traffic_enabled, country_code, total_space_bytes
 		FROM instances_view
 		ORDER BY sort_order ASC, %s ASC, id ASC
 	`, orderByName)
@@ -581,6 +599,7 @@ func (s *InstanceStore) List(ctx context.Context) ([]*Instance, error) {
 		var fallbackToRegularMode int
 		var dailyTrafficEnabled int
 		var countryCode string
+		var totalSpaceBytes int64
 
 		err := rows.Scan(
 			&id,
@@ -602,6 +621,7 @@ func (s *InstanceStore) List(ctx context.Context) ([]*Instance, error) {
 			&fallbackToRegularMode,
 			&dailyTrafficEnabled,
 			&countryCode,
+			&totalSpaceBytes,
 		)
 		if err != nil {
 			return nil, err
@@ -625,6 +645,7 @@ func (s *InstanceStore) List(ctx context.Context) ([]*Instance, error) {
 			FallbackToRegularMode:    SQLiteIntToBool(fallbackToRegularMode),
 			DailyTrafficEnabled:      SQLiteIntToBool(dailyTrafficEnabled),
 			CountryCode:              countryCode,
+			TotalSpaceBytes:          totalSpaceBytes,
 		}
 
 		if basicUsername.Valid {
@@ -655,6 +676,7 @@ type InstanceUpdateParams struct {
 	FallbackToRegularMode    *bool
 	DailyTrafficEnabled      *bool
 	CountryCode              *string
+	TotalSpaceBytes          *int64
 }
 
 func (s *InstanceStore) Update(ctx context.Context, id int, name, rawHost, username, password string, basicUsername, basicPassword *string, params *InstanceUpdateParams, apiKey ...*string) (*Instance, error) {
@@ -811,6 +833,11 @@ func (s *InstanceStore) Update(ctx context.Context, id int, name, rawHost, usern
 		if params.CountryCode != nil {
 			query += ", country_code = ?"
 			args = append(args, *params.CountryCode)
+		}
+
+		if params.TotalSpaceBytes != nil {
+			query += ", total_space_bytes = ?"
+			args = append(args, *params.TotalSpaceBytes)
 		}
 	}
 

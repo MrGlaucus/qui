@@ -80,7 +80,9 @@
       "authTypeDescription": "选择 qui 连接 qBittorrent 时使用的认证方式。",
       "dailyTrafficEnabled": "每日流量统计",
       "dailyTrafficEnabledDescription": "记录此实例每日的上传/下载总量与峰值速度。关闭后将停止收集新的数据。",
-      "country": "国家/地区"
+      "country": "国家/地区",
+      "totalSpace": "总空间大小",
+      "totalSpaceDescription": "可选。以 GB（十进制）填写此实例的总存储容量，用于启用「剩余空间比例」条件；留空则该实例跳过此条件。"
     },
     "placeholders": {
       "instanceName": "例如：主服务器 或 家用 qBittorrent",
@@ -92,7 +94,8 @@
       "basicAuthUsername": "基本认证用户名",
       "basicAuthPassword": "输入基本认证密码（必填）",
       "apiKeyNew": "qBittorrent API 密钥",
-      "apiKeyExisting": "留空则保持当前 API 密钥"
+      "apiKeyExisting": "留空则保持当前 API 密钥",
+      "totalSpace": "例如 2000"
     },
     "validation": {
       "nameRequired": "实例名称为必填项",

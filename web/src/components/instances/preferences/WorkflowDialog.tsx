@@ -754,13 +754,18 @@ export function WorkflowDialog({ open, onOpenChange, instanceId, rule, onSuccess
     () => instances?.find(i => i.id === instanceId)?.hasLocalFilesystemAccess ?? false,
     [instances, instanceId]
   )
+  const hasTotalSpaceConfigured = useMemo(
+    () => (instances?.find(i => i.id === instanceId)?.totalSpaceBytes ?? 0) > 0,
+    [instances, instanceId]
+  )
 
   const fieldCapabilities = useMemo<Capabilities>(
     () => ({
       trackerHealth: supportsTrackerHealth,
       localFilesystemAccess: hasLocalFilesystemAccess,
+      totalSpaceConfigured: hasTotalSpaceConfigured,
     }),
-    [supportsTrackerHealth, hasLocalFilesystemAccess]
+    [supportsTrackerHealth, hasLocalFilesystemAccess, hasTotalSpaceConfigured]
   )
 
   // Callback for path autocomplete suggestion selection

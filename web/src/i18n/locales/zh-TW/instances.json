@@ -75,7 +75,9 @@
       "basicAuthUsername": "基本認證使用者名稱",
       "basicAuthPassword": "基本認證密碼",
       "authType": "認證方式",
-      "authTypeDescription": "選擇 qui 連線 qBittorrent 時使用的認證方式。"
+      "authTypeDescription": "選擇 qui 連線 qBittorrent 時使用的認證方式。",
+      "totalSpace": "總空間大小",
+      "totalSpaceDescription": "選填。以 GB（十進位）填寫此實例的總儲存容量，用於啟用「剩餘空間比例」條件；留空則此實例跳過此條件。"
     },
     "placeholders": {
       "instanceName": "例如：主伺服器 或 家用 qBittorrent",
@@ -86,7 +88,8 @@
       "basicAuthUsername": "基本認證使用者名稱",
       "basicAuthPassword": "輸入基本認證密碼（必填）",
       "apiKeyNew": "qBittorrent API 金鑰",
-      "apiKeyExisting": "留空則保持目前 API 金鑰"
+      "apiKeyExisting": "留空則保持目前 API 金鑰",
+      "totalSpace": "例如 2000"
     },
     "validation": {
       "nameRequired": "實例名稱為必填項",

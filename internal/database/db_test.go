@@ -212,6 +212,7 @@ var expectedSchema = map[string][]columnSpec{
 		{Name: "fallback_to_regular_mode", Type: "BOOLEAN"},
 		{Name: "daily_traffic_enabled", Type: "BOOLEAN"},
 		{Name: "country_code", Type: "TEXT"},
+		{Name: "total_space_bytes", Type: "INTEGER"},
 	},
 	"licenses": {
 		{Name: "id", Type: "INTEGER", PrimaryKey: true},

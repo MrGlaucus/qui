@@ -580,7 +580,7 @@ func deleteUsesKeepFilesWithFreeSpace(conditions *models.ActionConditions) bool 
 	}
 
 	// Check if delete condition uses FREE_SPACE field
-	if !automations.ConditionUsesField(conditions.Delete.Condition, automations.FieldFreeSpace) {
+	if !automations.ConditionUsesFreeSpace(conditions.Delete.Condition) {
 		return false
 	}
 
@@ -799,9 +799,11 @@ const (
 	errMsgWindowsPathSourceNotSupported = "Path-based free space source is not supported on Windows. Use the default qBittorrent free space instead."
 )
 
-// conditionsUseFreeSpace checks if any enabled action condition uses FREE_SPACE field.
+// conditionsUseFreeSpace checks if any enabled action condition reads the
+// instance free space, in bytes or as a share of configured capacity.
 func conditionsUseFreeSpace(conditions *models.ActionConditions) bool {
-	return conditionsUseField(conditions, automations.FieldFreeSpace)
+	return conditionsUseField(conditions, automations.FieldFreeSpace) ||
+		conditionsUseField(conditions, automations.FieldFreeSpacePercent)
 }
 
 // validateFreeSpaceSourcePayload validates the FreeSpaceSource in the automation payload.

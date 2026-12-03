@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { getCountryOptions } from "@/lib/countryFlags"
+import { bytesToGbInput, gbToBytes } from "@/lib/space"
 import { useInstances } from "@/hooks/useInstances"
 import { DEFAULT_REANNOUNCE_SETTINGS, instanceUrlSchema } from "@/lib/instance-validation"
 import { formatErrorMessage } from "@/lib/utils"
@@ -61,6 +62,7 @@ function getInstanceFormDefaults(instance?: Instance): InstanceFormData {
     tlsSkipVerify: instance?.tlsSkipVerify ?? false,
     hasLocalFilesystemAccess: instance?.hasLocalFilesystemAccess ?? false,
     dailyTrafficEnabled: instance?.dailyTrafficEnabled ?? true,
+    totalSpaceGb: bytesToGbInput(instance?.totalSpaceBytes),
     reannounceSettings: instance?.reannounceSettings ?? DEFAULT_REANNOUNCE_SETTINGS,
   }
 }
@@ -160,6 +162,11 @@ export function InstanceForm({ instance, defaultValues, onSuccess, onCancel, for
         submitData = rest
       }
     }
+
+    // Capacity is edited in GB; the API stores bytes. A blank input clears it,
+    // which makes percentage conditions skip on this instance.
+    const { totalSpaceGb, ...withoutGbInput } = submitData
+    submitData = { ...withoutGbInput, totalSpaceBytes: gbToBytes(totalSpaceGb) ?? 0 }
 
     if (instance) {
       updateInstance({ id: instance.id, data: submitData }, {
@@ -505,6 +512,29 @@ export function InstanceForm({ instance, defaultValues, onSuccess, onCancel, for
               </div>
             )
           }}
+        </form.Field>
+
+        <form.Field name="totalSpaceGb">
+          {(field) => (
+            <div className="space-y-2">
+              <Label htmlFor="total-space">{t("form.labels.totalSpace")}</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="total-space"
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputMode="decimal"
+                  placeholder={t("form.placeholders.totalSpace")}
+                  value={field.state.value ?? ""}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                />
+                <span className="text-sm text-muted-foreground">GB</span>
+              </div>
+              <FieldHelp>{t("form.labels.totalSpaceDescription")}</FieldHelp>
+            </div>
+          )}
         </form.Field>
 
         {!formId && (

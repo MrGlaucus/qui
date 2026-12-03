@@ -79,7 +79,9 @@
       "authTypeDescription": "Vyberte, jak qui se má autentizovat k qBittorrentu.",
       "dailyTrafficEnabled": "Sledování denního provozu",
       "dailyTrafficEnabledDescription": "Zaznamenává denní součty upload/download a špičkové rychlosti pro tuto instanci. Vypnutím zastavíte sběr nových dat.",
-      "country": "Country / Region"
+      "country": "Country / Region",
+      "totalSpace": "Celková kapacita",
+      "totalSpaceDescription": "Volitelné. Celková kapacita úložiště této instance v GB (desítkově). Povoluje podmínku „Volné místo %“; ponechte prázdné pro její přeskočení na této instanci."
     },
     "placeholders": {
       "instanceName": "např. Hlavní server nebo Domácí qBittorrent",
@@ -90,7 +92,8 @@
       "basicAuthUsername": "Basic auth uživatelské jméno",
       "basicAuthPassword": "Zadejte basic auth heslo (vyžadováno)",
       "apiKeyNew": "qBittorrent API klíč",
-      "apiKeyExisting": "Ponechte prázdné pro zachování aktuálního API klíče"
+      "apiKeyExisting": "Ponechte prázdné pro zachování aktuálního API klíče",
+      "totalSpace": "např. 2000"
     },
     "validation": {
       "nameRequired": "Název instance je povinný",

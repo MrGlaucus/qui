@@ -12,6 +12,7 @@ import { ArrInstancesManager } from "@/components/settings/ArrInstancesManager"
 import { ClientApiKeysManager } from "@/components/settings/ClientApiKeysManager"
 import { DateTimePreferencesForm } from "@/components/settings/DateTimePreferencesForm"
 import { supportedLanguages, languageNames, changeLanguage, type AppLanguage } from "@/i18n"
+import { bytesToGbInput } from "@/lib/space"
 import { ExternalProgramsManager } from "@/components/settings/ExternalProgramsManager"
 import { LogSettingsPanel } from "@/components/settings/LogSettingsPanel"
 import { NotificationsManager } from "@/components/settings/NotificationsManager"
@@ -553,6 +554,7 @@ function InstancesManager({ search, onSearchChange }: InstancesManagerProps) {
       useReflinks: instance.useReflinks,
       fallbackToRegularMode: instance.fallbackToRegularMode,
       countryCode: instance.countryCode,
+      totalSpaceGb: bytesToGbInput(instance.totalSpaceBytes),
       reannounceSettings: instance.reannounceSettings,
       cloneInstanceId: instance.id,
     })

@@ -161,7 +161,7 @@ func (s *Service) observeDurations(instance int, rules []*models.Automation, tor
 			return ready
 		}
 		activateRuleGrouping(eval, rule, torrents, s.syncManager)
-		if ruleUsesCondition(rule, FieldFreeSpace) {
+		if ruleUsesFreeSpace(rule) {
 			eval.LoadFreeSpaceSourceState(GetFreeSpaceRuleKey(rule))
 		}
 		roots := rule.ConditionTrees()

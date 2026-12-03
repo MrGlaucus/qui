@@ -7070,6 +7070,11 @@ components:
         hasLocalFilesystemAccess:
           type: boolean
           description: When true, qui can access this instance's download paths locally (required for hardlink detection in automations).
+        totalSpaceBytes:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Optional total capacity of the instance's filesystem in bytes. 0 means unset; FREE_SPACE_PERCENT conditions skip on this instance.
         useHardlinks:
           type: boolean
           description: When true, cross-seed operations use hardlink mode for this instance.

@@ -71,6 +71,9 @@ type EvalContext struct {
 	InstanceHasLocalAccess bool
 	// FreeSpace is the free space on the instance's filesystem (current active source)
 	FreeSpace int64
+	// TotalSpace is the configured capacity of the instance's filesystem.
+	// Zero means unconfigured, and FREE_SPACE_PERCENT conditions are skipped.
+	TotalSpace int64
 	// SpaceToClear is the amount of disk space that will be cleared by the "free space" condition (current active source)
 	SpaceToClear int64
 	// FilesToClear is a map of cross-seed keys to the amount of disk space that will be cleared by the "free space" condition, ensuring we don't double count cross-seeds (current active source)
@@ -295,12 +298,29 @@ func ConditionUsesField(cond *RuleCondition, field ConditionField) bool {
 	return false
 }
 
+// ConditionUsesFreeSpace reports whether the condition tree reads the instance's
+// free space, either in bytes or as a share of its configured capacity.
+func ConditionUsesFreeSpace(cond *RuleCondition) bool {
+	return ConditionUsesField(cond, FieldFreeSpace) || ConditionUsesField(cond, FieldFreeSpacePercent)
+}
+
 // evaluateTime returns the current time, using ctx.NowUnix if provided.
 func evaluateTime(ctx *EvalContext) time.Time {
 	if ctx != nil && ctx.NowUnix > 0 {
 		return time.Unix(ctx.NowUnix, 0)
 	}
 	return time.Now()
+}
+
+// conditionSkipped reports whether a condition needs an input the instance does
+// not provide. Only FREE_SPACE_PERCENT qualifies today: it needs a configured
+// total space, and without one the condition is dropped from its group so the
+// remaining conditions still decide the rule.
+func conditionSkipped(cond *RuleCondition, ctx *EvalContext) bool {
+	if cond == nil || cond.Field != FieldFreeSpacePercent {
+		return false
+	}
+	return ctx == nil || ctx.TotalSpace <= 0
 }
 
 // EvaluateConditionWithContext recursively evaluates a condition against a torrent with optional context.
@@ -327,6 +347,13 @@ func EvaluateConditionWithContext(cond *RuleCondition, torrent qbt.Torrent, ctx 
 
 	var result bool
 
+	// A condition whose input this instance does not provide is skipped instead
+	// of failing the rule. Followed rules reach instances that never configured
+	// the input, and dropping the whole rule there would silently disable it.
+	if conditionSkipped(cond, ctx) {
+		return false
+	}
+
 	// Handle logical operators (AND/OR) with child conditions
 	if cond.IsGroup() {
 		switch cond.Operator {
@@ -334,6 +361,9 @@ func EvaluateConditionWithContext(cond *RuleCondition, torrent qbt.Torrent, ctx 
 			// OR: at least one child must match
 			result = false
 			for _, child := range cond.Conditions {
+				if conditionSkipped(child, ctx) {
+					continue
+				}
 				if EvaluateConditionWithContext(child, torrent, ctx, depth+1) {
 					result = true
 					if ctx == nil || ctx.observeDuration == nil {
@@ -345,6 +375,9 @@ func EvaluateConditionWithContext(cond *RuleCondition, torrent qbt.Torrent, ctx 
 			// AND: all children must match
 			result = true
 			for _, child := range cond.Conditions {
+				if conditionSkipped(child, ctx) {
+					continue
+				}
 				if !EvaluateConditionWithContext(child, torrent, ctx, depth+1) {
 					result = false
 					if ctx == nil || ctx.observeDuration == nil {
@@ -529,6 +562,15 @@ func evaluateLeaf(cond *RuleCondition, torrent qbt.Torrent, ctx *EvalContext) bo
 		return compareFloat64(float64(torrent.Uploaded)/float64(torrent.TotalSize), cond)
 	case FieldProgress:
 		return compareFloat64(torrent.Progress, normalizeProgressCondition(cond))
+	case FieldFreeSpacePercent:
+		// SpaceToClear is projected like FREE_SPACE so a preview and the running
+		// rule agree on when the target would be reached.
+		if ctx == nil || ctx.TotalSpace <= 0 {
+			return false
+		}
+		ratio := float64(ctx.FreeSpace+ctx.SpaceToClear) / float64(ctx.TotalSpace)
+		ratio = max(0, min(1, ratio))
+		return compareFloat64(ratio, normalizeProgressCondition(cond))
 	case FieldAvailability:
 		return compareFloat64(torrent.Availability, cond)
 	case FieldPopularity:

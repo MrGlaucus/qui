@@ -79,7 +79,9 @@
       "authTypeDescription": "Selecione como o qui deve se autenticar no qBittorrent.",
       "dailyTrafficEnabled": "Rastreamento de tráfego diário",
       "dailyTrafficEnabledDescription": "Registra totais diários de upload/download e picos de velocidade para esta instância. Desative para parar de coletar novos dados.",
-      "country": "Country / Region"
+      "country": "Country / Region",
+      "totalSpace": "Capacidade total",
+      "totalSpaceDescription": "Opcional. Capacidade total de armazenamento desta instância em GB (decimal). Habilita a condição \"Espaço livre %\"; deixe em branco para ignorá-la nesta instância."
     },
     "placeholders": {
       "instanceName": "ex: Servidor Principal ou qBittorrent de Casa",
@@ -90,7 +92,8 @@
       "basicAuthUsername": "Usuário da Basic Auth",
       "basicAuthPassword": "Digite a senha da Basic Auth (obrigatório)",
       "apiKeyNew": "Chave de API do qBittorrent",
-      "apiKeyExisting": "Deixe em branco para manter a chave de API atual"
+      "apiKeyExisting": "Deixe em branco para manter a chave de API atual",
+      "totalSpace": "ex. 2000"
     },
     "validation": {
       "nameRequired": "O nome da instância é obrigatório",

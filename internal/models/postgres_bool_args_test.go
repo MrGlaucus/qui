@@ -128,7 +128,8 @@ func TestInstanceCreateUsesIntegerBooleanArgs(t *testing.T) {
 			sort_order INTEGER NOT NULL DEFAULT 0,
 			is_active INTEGER NOT NULL DEFAULT 1,
 			has_local_filesystem_access INTEGER NOT NULL DEFAULT 0,
-			country_code TEXT NOT NULL DEFAULT ''
+			country_code TEXT NOT NULL DEFAULT '',
+			total_space_bytes INTEGER NOT NULL DEFAULT 0
 		)
 	`)
 
@@ -151,7 +152,7 @@ func TestInstanceCreateUsesIntegerBooleanArgs(t *testing.T) {
 	hasLocalAccess := true
 	_, err = store.Create(ctx, "main", "http://localhost:8080", "admin", "secret", nil, nil, true, &hasLocalAccess)
 	require.NoError(t, err)
-	require.Len(t, insertArgs, 10)
+	require.Len(t, insertArgs, 11)
 
 	tlsArg, ok := insertArgs[7].(int)
 	require.Truef(t, ok, "expected int arg for tls_skip_verify, got %T", insertArgs[7])

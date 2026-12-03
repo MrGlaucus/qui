@@ -214,7 +214,8 @@
       "EXISTS_ON_SAME_INSTANCE": "辅种存在于同一实例",
       "SEEDING_ON_SAME_INSTANCE": "辅种在同一实例做种",
       "CROSS_SEED_TAGS": "交叉做种标签",
-      "HARDLINK_SCOPE": "硬链接范围"
+      "HARDLINK_SCOPE": "硬链接范围",
+      "FREE_SPACE_PERCENT": "剩余空间比例"
     },
     "fieldGroups": {
       "Identity": "标识",
@@ -296,7 +297,8 @@
     },
     "capabilityReasons": {
       "trackerHealth": "需要 qBittorrent 5.1+",
-      "localFilesystemAccess": "需要本地文件系统访问权限"
+      "localFilesystemAccess": "需要本地文件系统访问权限",
+      "totalSpaceConfigured": "需要为此实例配置总空间大小"
     },
     "holdFor": {
       "label": "连续满足（秒）",

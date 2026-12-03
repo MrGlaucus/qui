@@ -49,6 +49,7 @@ export const CONDITION_FIELDS = {
   UPLOADED_SESSION: { label: "Uploaded (Session)", type: "bytes" as const, description: "Uploaded in current session" },
   AMOUNT_LEFT: { label: "Amount Left", type: "bytes" as const, description: "Remaining to download" },
   FREE_SPACE: { label: "Free Space", type: "bytes" as const, description: "Free space on the instance's filesystem" },
+  FREE_SPACE_PERCENT: { label: "Free Space %", type: "percentage" as const, description: "Free space as a share of the instance's configured total capacity. Skipped when the instance has no total capacity configured." },
 
   // Timestamp-backed fields represented as ages (seconds since event)
   ADDED_ON: { label: "Added Age", type: "duration" as const, description: "Time since torrent was added" },
@@ -276,7 +277,7 @@ export const FIELD_GROUPS = [
   },
   {
     label: "Size",
-    fields: ["SIZE", "TOTAL_SIZE", "COMPLETED", "DOWNLOADED", "DOWNLOADED_SESSION", "UPLOADED", "UPLOADED_SESSION", "AMOUNT_LEFT", "FREE_SPACE"],
+    fields: ["SIZE", "TOTAL_SIZE", "COMPLETED", "DOWNLOADED", "DOWNLOADED_SESSION", "UPLOADED", "UPLOADED_SESSION", "AMOUNT_LEFT", "FREE_SPACE", "FREE_SPACE_PERCENT"],
   },
   {
     label: "Time",
@@ -364,7 +365,7 @@ export const SPEED_UNITS = [
 ];
 
 // Capability types for disabling fields/states in query builder
-export type CapabilityKey = "trackerHealth" | "localFilesystemAccess"
+export type CapabilityKey = "trackerHealth" | "localFilesystemAccess" | "totalSpaceConfigured"
 
 export type Capabilities = Record<CapabilityKey, boolean>
 
@@ -382,6 +383,7 @@ export interface DisabledStateValue {
 export const CAPABILITY_REASONS = {
   trackerHealth: "Requires qBittorrent 5.1+",
   localFilesystemAccess: "Requires Local Filesystem Access",
+  totalSpaceConfigured: "Requires a Total Capacity on this instance",
 } as const;
 
 // "disabled" (status 0) is intentionally omitted: it only ever applies to qBittorrent's
@@ -402,6 +404,7 @@ export const FIELD_REQUIREMENTS = {
   HAS_MISSING_FILES: "localFilesystemAccess",
   HARDLINK_SCOPE: "localFilesystemAccess",
   HARDLINK_SCOPE_CROSS: "localFilesystemAccess",
+  FREE_SPACE_PERCENT: "totalSpaceConfigured",
 } as const;
 
 export const STATE_VALUE_REQUIREMENTS = {

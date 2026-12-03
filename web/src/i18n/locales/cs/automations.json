@@ -211,7 +211,8 @@
       "HARDLINK_SCOPE": "Rozsah hardlinků",
       "RLS_YEAR": "Rok (RLS)",
       "TRACKER_STATUS": "Stav trackeru",
-      "TRACKER_MESSAGE": "Zpráva trackeru"
+      "TRACKER_MESSAGE": "Zpráva trackeru",
+      "FREE_SPACE_PERCENT": "Volné místo %"
     },
     "fieldGroups": {
       "Identity": "Identita",
@@ -282,7 +283,8 @@
     },
     "capabilityReasons": {
       "trackerHealth": "Vyžaduje qBittorrent 5.1+",
-      "localFilesystemAccess": "Vyžaduje přístup do lokálního souborového systému"
+      "localFilesystemAccess": "Vyžaduje přístup do lokálního souborového systému",
+      "totalSpaceConfigured": "Vyžaduje nastavenou celkovou kapacitu této instance"
     },
     "selectTrackerStatus": "Vybrat stav",
     "trackerStatuses": {

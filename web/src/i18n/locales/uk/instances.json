@@ -79,7 +79,9 @@
       "authTypeDescription": "Виберіть спосіб автентифікації qui для qBittorrent.",
       "dailyTrafficEnabled": "Відстеження щоденного трафіку",
       "dailyTrafficEnabledDescription": "Записує щоденні підсумки завантаження/віддачі та пікові швидкості для цієї інстанції. Вимкнення зупиняє збір нових даних.",
-      "country": "Country / Region"
+      "country": "Country / Region",
+      "totalSpace": "Загальний обсяг",
+      "totalSpaceDescription": "Необов’язково. Загальний обсяг сховища цього екземпляра у ГБ (десятковий). Увімкнює умову «Вільний простір %»; залиште порожнім, щоб пропустити її для цього екземпляра."
     },
     "placeholders": {
       "instanceName": "наприклад, Головний сервер або Домашній qBittorrent",
@@ -90,7 +92,8 @@
       "basicAuthUsername": "Базове ім'я користувача авторизації",
       "basicAuthPassword": "Введіть пароль Basic Auth (обов’язково)",
       "apiKeyNew": "Ключ qBittorrent API",
-      "apiKeyExisting": "Залиште порожнім, щоб зберегти поточний ключ API"
+      "apiKeyExisting": "Залиште порожнім, щоб зберегти поточний ключ API",
+      "totalSpace": "напр. 2000"
     },
     "validation": {
       "nameRequired": "Потрібна назва екземпляра",

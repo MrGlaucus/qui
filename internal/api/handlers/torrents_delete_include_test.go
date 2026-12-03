@@ -40,7 +40,21 @@ func TestBulkAction_IncludeCrossSeeds(t *testing.T) {
 				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					switch r.URL.Path {
 					case "/api/v2/torrents/info":
-						_ = json.NewEncoder(w).Encode(torrents)
+						// Deleted torrents must disappear, otherwise the
+						// post-delete verification retries and fails the action.
+						mu.Lock()
+						gone := make(map[string]struct{}, len(deleted[i]))
+						for _, hash := range deleted[i] {
+							gone[hash] = struct{}{}
+						}
+						mu.Unlock()
+						remaining := make([]qbt.Torrent, 0, len(torrents))
+						for _, torrent := range torrents {
+							if _, removed := gone[torrent.Hash]; !removed {
+								remaining = append(remaining, torrent)
+							}
+						}
+						_ = json.NewEncoder(w).Encode(remaining)
 					case "/api/v2/torrents/files":
 						if failFiles && i == 1 {
 							http.Error(w, "offline", http.StatusInternalServerError)

@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch"
 import { useInstances } from "@/hooks/useInstances"
 import { getCountryOptions } from "@/lib/countryFlags"
 import { useIncognitoMode } from "@/lib/incognito"
+import { bytesToGbInput, gbToBytes } from "@/lib/space"
 import { DEFAULT_REANNOUNCE_SETTINGS, instanceUrlSchema } from "@/lib/instance-validation"
 import { formatErrorMessage } from "@/lib/utils"
 import type { Instance, InstanceFormData } from "@/types"
@@ -109,6 +110,11 @@ export function InstanceSettingsPanel({ instance, onSuccess }: InstanceSettingsP
       }
     }
 
+    // Capacity is edited in GB; the API stores bytes. A blank input clears it,
+    // which makes percentage conditions skip on this instance.
+    const { totalSpaceGb, ...withoutGbInput } = submitData
+    submitData = { ...withoutGbInput, totalSpaceBytes: gbToBytes(totalSpaceGb) ?? 0 }
+
     updateInstance({ id: instance.id, data: submitData }, {
       onSuccess: () => {
         toast.success(t("preferences.settingsPanel.toast.updatedTitle"), {
@@ -137,6 +143,7 @@ export function InstanceSettingsPanel({ instance, onSuccess }: InstanceSettingsP
       hasLocalFilesystemAccess: instance?.hasLocalFilesystemAccess ?? false,
       dailyTrafficEnabled: instance?.dailyTrafficEnabled ?? true,
       countryCode: instance?.countryCode ?? "",
+      totalSpaceGb: bytesToGbInput(instance?.totalSpaceBytes),
       reannounceSettings: instance?.reannounceSettings ?? DEFAULT_REANNOUNCE_SETTINGS,
     },
     onSubmit: ({ value }) => {
@@ -161,6 +168,7 @@ export function InstanceSettingsPanel({ instance, onSuccess }: InstanceSettingsP
         hasLocalFilesystemAccess: instance?.hasLocalFilesystemAccess ?? false,
         dailyTrafficEnabled: instance?.dailyTrafficEnabled ?? true,
         countryCode: instance?.countryCode ?? "",
+        totalSpaceGb: bytesToGbInput(instance?.totalSpaceBytes),
         reannounceSettings: instance?.reannounceSettings ?? DEFAULT_REANNOUNCE_SETTINGS,
       })
       setShowBasicAuth(!!instance?.basicUsername)
@@ -354,6 +362,29 @@ export function InstanceSettingsPanel({ instance, onSuccess }: InstanceSettingsP
                 </div>
               )
             }}
+          </form.Field>
+
+          <form.Field name="totalSpaceGb">
+            {(field) => (
+              <div className="space-y-2">
+                <Label htmlFor="total-space">{t("form.labels.totalSpace")}</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="total-space"
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    placeholder={t("form.placeholders.totalSpace")}
+                    value={field.state.value ?? ""}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                  <span className="text-sm text-muted-foreground">GB</span>
+                </div>
+                <FieldHelp>{t("form.labels.totalSpaceDescription")}</FieldHelp>
+              </div>
+            )}
           </form.Field>
         </div>
 

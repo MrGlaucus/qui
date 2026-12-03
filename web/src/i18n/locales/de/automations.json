@@ -212,7 +212,8 @@
       "EXISTS_ON_SAME_INSTANCE": "Cross-Seed existiert auf gleicher Instanz",
       "SEEDING_ON_SAME_INSTANCE": "Cross-Seed-Seeding auf gleicher Instanz",
       "CROSS_SEED_TAGS": "Cross-Seed-Tags",
-      "HARDLINK_SCOPE": "Hardlink-Bereich"
+      "HARDLINK_SCOPE": "Hardlink-Bereich",
+      "FREE_SPACE_PERCENT": "Freier Speicher %"
     },
     "fieldGroups": {
       "Identity": "Identität",
@@ -291,7 +292,8 @@
     },
     "capabilityReasons": {
       "trackerHealth": "Erfordert qBittorrent 5.1+",
-      "localFilesystemAccess": "Erfordert Zugriff auf lokales Dateisystem"
+      "localFilesystemAccess": "Erfordert Zugriff auf lokales Dateisystem",
+      "totalSpaceConfigured": "Erfordert eine konfigurierte Gesamtkapazität für diese Instanz"
     },
     "holdFor": {
       "label": "Durchgehend (Sekunden)",

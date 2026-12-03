@@ -173,6 +173,7 @@ func TestInstanceStoreWithHost(t *testing.T) {
 			fallback_to_regular_mode BOOLEAN NOT NULL DEFAULT 0,
 			daily_traffic_enabled BOOLEAN NOT NULL DEFAULT 1,
 			country_code TEXT NOT NULL DEFAULT '',
+			total_space_bytes INTEGER NOT NULL DEFAULT 0,
 			last_connected_at TIMESTAMP,
 			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -202,7 +203,8 @@ func TestInstanceStoreWithHost(t *testing.T) {
 			i.use_reflinks,
 			i.fallback_to_regular_mode,
 			i.daily_traffic_enabled,
-			i.country_code
+			i.country_code,
+			i.total_space_bytes
 		FROM instances i
 		LEFT JOIN string_pool sp_name ON i.name_id = sp_name.id
 		LEFT JOIN string_pool sp_host ON i.host_id = sp_host.id
@@ -299,6 +301,7 @@ func TestInstanceStoreWithEmptyUsername(t *testing.T) {
 			fallback_to_regular_mode BOOLEAN NOT NULL DEFAULT 0,
 			daily_traffic_enabled BOOLEAN NOT NULL DEFAULT 1,
 			country_code TEXT NOT NULL DEFAULT '',
+			total_space_bytes INTEGER NOT NULL DEFAULT 0,
 			last_connected_at TIMESTAMP,
 			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -328,7 +331,8 @@ func TestInstanceStoreWithEmptyUsername(t *testing.T) {
 			i.use_reflinks,
 			i.fallback_to_regular_mode,
 			i.daily_traffic_enabled,
-			i.country_code
+			i.country_code,
+			i.total_space_bytes
 		FROM instances i
 		LEFT JOIN string_pool sp_name ON i.name_id = sp_name.id
 		LEFT JOIN string_pool sp_host ON i.host_id = sp_host.id
@@ -411,6 +415,7 @@ func TestInstanceStoreEmptyUsernameSelfHealing(t *testing.T) {
 			fallback_to_regular_mode BOOLEAN NOT NULL DEFAULT 0,
 			daily_traffic_enabled BOOLEAN NOT NULL DEFAULT 1,
 			country_code TEXT NOT NULL DEFAULT '',
+			total_space_bytes INTEGER NOT NULL DEFAULT 0,
 			FOREIGN KEY (name_id) REFERENCES string_pool(id),
 			FOREIGN KEY (host_id) REFERENCES string_pool(id),
 			FOREIGN KEY (username_id) REFERENCES string_pool(id),
@@ -437,7 +442,8 @@ func TestInstanceStoreEmptyUsernameSelfHealing(t *testing.T) {
 			i.use_reflinks,
 			i.fallback_to_regular_mode,
 			i.daily_traffic_enabled,
-			i.country_code
+			i.country_code,
+			i.total_space_bytes
 		FROM instances i
 		LEFT JOIN string_pool sp_name ON i.name_id = sp_name.id
 		LEFT JOIN string_pool sp_host ON i.host_id = sp_host.id
@@ -512,6 +518,7 @@ func TestInstanceStoreUpdateEmptyUsernameSelfHealing(t *testing.T) {
 			fallback_to_regular_mode BOOLEAN NOT NULL DEFAULT 0,
 			daily_traffic_enabled BOOLEAN NOT NULL DEFAULT 1,
 			country_code TEXT NOT NULL DEFAULT '',
+			total_space_bytes INTEGER NOT NULL DEFAULT 0,
 			FOREIGN KEY (name_id) REFERENCES string_pool(id),
 			FOREIGN KEY (host_id) REFERENCES string_pool(id),
 			FOREIGN KEY (username_id) REFERENCES string_pool(id),
@@ -538,7 +545,8 @@ func TestInstanceStoreUpdateEmptyUsernameSelfHealing(t *testing.T) {
 			i.use_reflinks,
 			i.fallback_to_regular_mode,
 			i.daily_traffic_enabled,
-			i.country_code
+			i.country_code,
+			i.total_space_bytes
 		FROM instances i
 		LEFT JOIN string_pool sp_name ON i.name_id = sp_name.id
 		LEFT JOIN string_pool sp_host ON i.host_id = sp_host.id
@@ -613,6 +621,7 @@ func TestInstanceStoreUpdateOrder(t *testing.T) {
 			fallback_to_regular_mode BOOLEAN NOT NULL DEFAULT 0,
 			daily_traffic_enabled BOOLEAN NOT NULL DEFAULT 1,
 			country_code TEXT NOT NULL DEFAULT '',
+			total_space_bytes INTEGER NOT NULL DEFAULT 0,
 			last_connected_at TIMESTAMP,
 			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -642,7 +651,8 @@ func TestInstanceStoreUpdateOrder(t *testing.T) {
 			i.use_reflinks,
 			i.fallback_to_regular_mode,
 			i.daily_traffic_enabled,
-			i.country_code
+			i.country_code,
+			i.total_space_bytes
 		FROM instances i
 		LEFT JOIN string_pool sp_name ON i.name_id = sp_name.id
 		LEFT JOIN string_pool sp_host ON i.host_id = sp_host.id
@@ -724,6 +734,7 @@ func TestInstanceStoreAPIKeyAuth(t *testing.T) {
 			fallback_to_regular_mode BOOLEAN NOT NULL DEFAULT 0,
 			daily_traffic_enabled BOOLEAN NOT NULL DEFAULT 1,
 			country_code TEXT NOT NULL DEFAULT '',
+			total_space_bytes INTEGER NOT NULL DEFAULT 0,
 			FOREIGN KEY (name_id) REFERENCES string_pool(id),
 			FOREIGN KEY (host_id) REFERENCES string_pool(id),
 			FOREIGN KEY (username_id) REFERENCES string_pool(id),
@@ -750,7 +761,8 @@ func TestInstanceStoreAPIKeyAuth(t *testing.T) {
 			i.use_reflinks,
 			i.fallback_to_regular_mode,
 			i.daily_traffic_enabled,
-			i.country_code
+			i.country_code,
+			i.total_space_bytes
 		FROM instances i
 		LEFT JOIN string_pool sp_name ON i.name_id = sp_name.id
 		LEFT JOIN string_pool sp_host ON i.host_id = sp_host.id
@@ -862,6 +874,7 @@ func newInstanceStoreWithAPIKeySchema(t *testing.T) *InstanceStore {
 			fallback_to_regular_mode BOOLEAN NOT NULL DEFAULT 0,
 			daily_traffic_enabled BOOLEAN NOT NULL DEFAULT 1,
 			country_code TEXT NOT NULL DEFAULT '',
+			total_space_bytes INTEGER NOT NULL DEFAULT 0,
 			FOREIGN KEY (name_id) REFERENCES string_pool(id),
 			FOREIGN KEY (host_id) REFERENCES string_pool(id),
 			FOREIGN KEY (username_id) REFERENCES string_pool(id),
@@ -888,7 +901,8 @@ func newInstanceStoreWithAPIKeySchema(t *testing.T) *InstanceStore {
 			i.use_reflinks,
 			i.fallback_to_regular_mode,
 			i.daily_traffic_enabled,
-			i.country_code
+			i.country_code,
+			i.total_space_bytes
 		FROM instances i
 		LEFT JOIN string_pool sp_name ON i.name_id = sp_name.id
 		LEFT JOIN string_pool sp_host ON i.host_id = sp_host.id
@@ -918,12 +932,14 @@ func TestInstanceStoreCreateWithCountry(t *testing.T) {
 
 	instance, err := store.CreateWithCountry(
 		t.Context(), "Country Instance", "http://localhost:8080", "admin", "password",
-		nil, nil, false, nil, "de",
+		nil, nil, false, nil, "de", 1<<40,
 	)
 	require.NoError(t, err)
 	require.Equal(t, "de", instance.CountryCode)
+	require.Equal(t, int64(1<<40), instance.TotalSpaceBytes)
 
 	stored, err := store.Get(t.Context(), instance.ID)
 	require.NoError(t, err)
 	require.Equal(t, "de", stored.CountryCode)
+	require.Equal(t, int64(1<<40), stored.TotalSpaceBytes)
 }

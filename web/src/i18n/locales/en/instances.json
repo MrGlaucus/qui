@@ -80,7 +80,9 @@
       "basicAuthUsername": "Basic Auth Username",
       "basicAuthPassword": "Basic Auth Password",
       "authType": "Authentication Type",
-      "authTypeDescription": "Select how qui should authenticate to qBittorrent."
+      "authTypeDescription": "Select how qui should authenticate to qBittorrent.",
+      "totalSpace": "Total Capacity",
+      "totalSpaceDescription": "Optional. Total storage capacity of this instance in GB (decimal). Enables the Free Space % condition; leave blank to skip it on this instance."
     },
     "placeholders": {
       "instanceName": "e.g., Main Server or Home qBittorrent",
@@ -92,7 +94,8 @@
       "basicAuthUsername": "Basic auth username",
       "basicAuthPassword": "Enter basic auth password (required)",
       "apiKeyNew": "qBittorrent API key",
-      "apiKeyExisting": "Leave empty to keep current API key"
+      "apiKeyExisting": "Leave empty to keep current API key",
+      "totalSpace": "e.g. 2000"
     },
     "validation": {
       "nameRequired": "Instance name is required",

@@ -23,6 +23,8 @@ export interface Instance {
   // Collect and record daily traffic statistics for this instance
   dailyTrafficEnabled: boolean
   countryCode: string
+  /** Configured capacity of the instance's filesystem in bytes; 0 means unset. */
+  totalSpaceBytes: number
   sortOrder: number
   isActive: boolean
   reannounceSettings: InstanceReannounceSettings
@@ -48,6 +50,10 @@ export interface InstanceFormData {
   fallbackToRegularMode?: boolean
   dailyTrafficEnabled?: boolean
   countryCode?: string
+  /** Configured capacity in bytes. Derived from totalSpaceGb on submit. */
+  totalSpaceBytes?: number
+  /** Capacity as typed in the form, in GB. Form-only; converted on submit. */
+  totalSpaceGb?: string
   reannounceSettings: InstanceReannounceSettings
   /** When set, creating the instance copies credentials from this source. */
   cloneInstanceId?: number

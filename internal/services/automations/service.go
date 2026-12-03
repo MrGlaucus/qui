@@ -1186,7 +1186,17 @@ func (s *Service) setupPreviewTrackerDisplayNames(ctx context.Context, instanceI
 
 // setupFreeSpaceContext initializes FREE_SPACE context if needed by the rule.
 func (s *Service) setupFreeSpaceContext(ctx context.Context, instanceID int, rule *models.Automation, evalCtx *EvalContext, instance *models.Instance) error {
-	if instance == nil || !rulesUseCondition([]*models.Automation{rule}, FieldFreeSpace) {
+	if instance == nil || !rulesUseFreeSpace([]*models.Automation{rule}) {
+		return nil
+	}
+
+	evalCtx.TotalSpace = instance.TotalSpaceBytes
+
+	// A rule that only reads the percentage has nothing to evaluate when the
+	// instance never configured a capacity; the evaluator skips that condition.
+	// Fetching free space anyway would turn a skipped condition into a setup
+	// failure for the whole rule.
+	if !ruleUsesCondition(rule, FieldFreeSpace) && evalCtx.TotalSpace <= 0 {
 		return nil
 	}
 
@@ -1499,7 +1509,7 @@ func (s *Service) previewDeleteStandard(
 			}
 
 			// GroupId semantics are strict: every member must satisfy the same condition tree.
-			if evalCtx != nil && deleteCond.Condition != nil && ConditionUsesField(deleteCond.Condition, FieldFreeSpace) {
+			if evalCtx != nil && deleteCond.Condition != nil && ConditionUsesFreeSpace(deleteCond.Condition) {
 				evalCtx.LoadFreeSpaceSourceState(GetFreeSpaceRuleKey(rule))
 			}
 			activateRuleGrouping(evalCtx, rule, torrents, s.syncManager)
@@ -1668,7 +1678,7 @@ func (s *Service) setupHardlinkSignatureContext(evalCtx *EvalContext, hardlinkIn
 	if !includeHardlinks || hardlinkIndex == nil || eligibleMode {
 		return
 	}
-	if !ConditionUsesField(cond, FieldFreeSpace) {
+	if !ConditionUsesFreeSpace(cond) {
 		return
 	}
 	evalCtx.DeleteSafeHardlinkSignatureByHash = hardlinkIndex.DeleteSafeSignatureByHash
@@ -1995,7 +2005,7 @@ func (s *Service) findCategoryGroupMembers(
 				eligible = false
 			}
 			if eligible {
-				if evalCtx != nil && catAction.condition != nil && ConditionUsesField(catAction.condition, FieldFreeSpace) {
+				if evalCtx != nil && catAction.condition != nil && ConditionUsesFreeSpace(catAction.condition) {
 					evalCtx.LoadFreeSpaceSourceState(GetFreeSpaceRuleKey(rule))
 				}
 				activateRuleGrouping(evalCtx, rule, torrents, s.syncManager)
@@ -2236,7 +2246,7 @@ func (s *Service) applyRulesForInstance(ctx context.Context, instanceID int, for
 	freeSpaceDeleteRuleIDs := make(map[int]struct{})
 	for _, rule := range eligibleRules {
 		if rule.Conditions != nil && rule.Conditions.Delete != nil && rule.Conditions.Delete.Enabled {
-			if ConditionUsesField(rule.Conditions.Delete.Condition, FieldFreeSpace) {
+			if ConditionUsesFreeSpace(rule.Conditions.Delete.Condition) {
 				freeSpaceDeleteRuleIDs[rule.ID] = struct{}{}
 			}
 		}
@@ -2365,7 +2375,7 @@ func (s *Service) applyRulesForInstance(ctx context.Context, instanceID int, for
 
 	// Get free space on instance (only if rules use FREE_SPACE field)
 	// Also pre-compute hardlink groups for FREE_SPACE projection if needed
-	if rulesUseCondition(eligibleRules, FieldFreeSpace) {
+	if rulesUseFreeSpace(eligibleRules) {
 		// Initialize per-rule free space states.
 		// Each rule gets its own projection state (keyed by source + rule ID),
 		// ensuring rules with different thresholds on the same disk don't interfere.
@@ -2374,7 +2384,7 @@ func (s *Service) applyRulesForInstance(ctx context.Context, instanceID int, for
 		// First, cache free space by source key to avoid redundant disk reads
 		freeSpaceBySourceKey := make(map[string]int64)
 		for _, r := range eligibleRules {
-			if !ruleUsesCondition(r, FieldFreeSpace) {
+			if !ruleUsesFreeSpace(r) {
 				continue
 			}
 			sourceKey := GetFreeSpaceSourceKey(r.FreeSpaceSource)
@@ -2402,7 +2412,7 @@ func (s *Service) applyRulesForInstance(ctx context.Context, instanceID int, for
 
 		// Now create per-rule states using cached free space values
 		for _, r := range eligibleRules {
-			if !ruleUsesCondition(r, FieldFreeSpace) {
+			if !ruleUsesFreeSpace(r) {
 				continue
 			}
 			ruleKey := GetFreeSpaceRuleKey(r)
@@ -2748,7 +2758,7 @@ func (s *Service) applyRulesForInstance(ctx context.Context, instanceID int, for
 								}
 
 								// Ensure rule-scoped helpers (FREE_SPACE state, grouping default group) are active.
-								if evalCtx != nil && cond != nil && ConditionUsesField(cond, FieldFreeSpace) {
+								if evalCtx != nil && cond != nil && ConditionUsesFreeSpace(cond) {
 									evalCtx.LoadFreeSpaceSourceState(GetFreeSpaceRuleKey(rule))
 								}
 								activateRuleGrouping(evalCtx, rule, torrents, s.syncManager)
@@ -3718,7 +3728,7 @@ func (s *Service) applyRulesForInstance(ctx context.Context, instanceID int, for
 				// Legacy includeCrossSeeds expands the batch without requiring every group member
 				// to satisfy the action condition (e.g. TAG matches). GroupId is strict all-or-none.
 				if eligible && !legacyIncludeCrossSeeds {
-					if evalCtx != nil && catAction.condition != nil && ConditionUsesField(catAction.condition, FieldFreeSpace) {
+					if evalCtx != nil && catAction.condition != nil && ConditionUsesFreeSpace(catAction.condition) {
 						evalCtx.LoadFreeSpaceSourceState(GetFreeSpaceRuleKey(rule))
 					}
 					activateRuleGrouping(evalCtx, rule, torrents, s.syncManager)
@@ -3971,7 +3981,7 @@ func (s *Service) applyRulesForInstance(ctx context.Context, instanceID int, for
 					if rule.Conditions != nil && rule.Conditions.Move != nil {
 						cond = rule.Conditions.Move.Condition
 					}
-					if evalCtx != nil && cond != nil && ConditionUsesField(cond, FieldFreeSpace) {
+					if evalCtx != nil && cond != nil && ConditionUsesFreeSpace(cond) {
 						evalCtx.LoadFreeSpaceSourceState(GetFreeSpaceRuleKey(rule))
 					}
 					activateRuleGrouping(evalCtx, rule, torrents, s.syncManager)
@@ -5476,6 +5486,21 @@ func rulesUseCondition(rules []*models.Automation, field ConditionField) bool {
 	return false
 }
 
+// ruleUsesFreeSpace reports whether the rule needs the instance free space
+// context, either as bytes or as a share of configured capacity.
+func ruleUsesFreeSpace(rule *models.Automation) bool {
+	return ruleUsesCondition(rule, FieldFreeSpace) || ruleUsesCondition(rule, FieldFreeSpacePercent)
+}
+
+func rulesUseFreeSpace(rules []*models.Automation) bool {
+	for _, rule := range rules {
+		if ruleUsesFreeSpace(rule) {
+			return true
+		}
+	}
+	return false
+}
+
 // rulesUseTrackerDisplayName reports whether any enabled rule needs the tracker display-name map.
 // The "Tracker" match pairs with the key resolveMovePath passes to path templates, so it also catches {{ index . "Tracker" }}.
 func rulesUseTrackerDisplayName(rules []*models.Automation) bool {
@@ -5523,7 +5548,7 @@ func ruleUsesIncludeCrossSeedsDelete(rule *models.Automation) bool {
 }
 
 func ruleUsesIncludeCrossSeedsFreeSpace(rule *models.Automation) bool {
-	return ruleUsesIncludeCrossSeedsDelete(rule) && ConditionUsesField(rule.Conditions.Delete.Condition, FieldFreeSpace)
+	return ruleUsesIncludeCrossSeedsDelete(rule) && ConditionUsesFreeSpace(rule.Conditions.Delete.Condition)
 }
 
 func ruleNeedsCrossSeedFiles(rule *models.Automation) bool {
@@ -5588,7 +5613,7 @@ func rulesNeedHardlinkSignatureMap(rules []*models.Automation) bool {
 		if del.Mode != DeleteModeWithFilesIncludeCrossSeeds {
 			continue
 		}
-		if ConditionUsesField(del.Condition, FieldFreeSpace) {
+		if ConditionUsesFreeSpace(del.Condition) {
 			return true
 		}
 	}
@@ -6015,7 +6040,7 @@ func (s *Service) recordDryRunActivities(
 						eligible = false
 					}
 					if eligible && !legacyIncludeCrossSeeds {
-						if previewEvalCtx != nil && catAction.condition != nil && ConditionUsesField(catAction.condition, FieldFreeSpace) {
+						if previewEvalCtx != nil && catAction.condition != nil && ConditionUsesFreeSpace(catAction.condition) {
 							previewEvalCtx.LoadFreeSpaceSourceState(GetFreeSpaceRuleKey(rule))
 						}
 						activateRuleGrouping(previewEvalCtx, rule, torrents, s.syncManager)
@@ -6209,7 +6234,7 @@ func (s *Service) recordDryRunActivities(
 						if rule.Conditions != nil && rule.Conditions.Move != nil {
 							cond = rule.Conditions.Move.Condition
 						}
-						if previewEvalCtx != nil && cond != nil && ConditionUsesField(cond, FieldFreeSpace) {
+						if previewEvalCtx != nil && cond != nil && ConditionUsesFreeSpace(cond) {
 							previewEvalCtx.LoadFreeSpaceSourceState(GetFreeSpaceRuleKey(rule))
 						}
 						activateRuleGrouping(previewEvalCtx, rule, torrents, s.syncManager)
@@ -7028,7 +7053,7 @@ func loadRuleScopedEvalContext(rule *models.Automation, torrents []qbt.Torrent, 
 	if evalCtx == nil {
 		return
 	}
-	if ruleUsesCondition(rule, FieldFreeSpace) {
+	if ruleUsesFreeSpace(rule) {
 		evalCtx.LoadFreeSpaceSourceState(GetFreeSpaceRuleKey(rule))
 	}
 	activateRuleGrouping(evalCtx, rule, torrents, sm)
